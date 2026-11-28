@@ -381,7 +381,7 @@ export default function OrderManagement({
     );
   }, []);
 
-  // â”€â”€ Date & Day-Wise Grouping for History â”€â”€
+  // ── Date & Day-Wise Grouping for History ──
   const ordersByDate = useMemo(() => {
     const groups = {};
     const todayStr = new Date().toLocaleDateString("en-CA");
@@ -638,7 +638,7 @@ export default function OrderManagement({
     }
   };
 
-  // â”€â”€ 5-Minute Automated Kitchen Stage Progression (PREPARING -> READY -> SERVED) â”€â”€
+  // ── 5-Minute Automated Kitchen Stage Progression (PREPARING -> READY -> SERVED) ──
   // Intentionally stops at SERVED so billing NEVER auto-closes while guests remain at table.
   const [autoKitchenFlow, setAutoKitchenFlow] = useState(() => {
     try {
@@ -865,20 +865,20 @@ export default function OrderManagement({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(`ðŸ“¥ Exported orders for ${dayGroup.displayTitle}`);
+    toast.success(`📥 Exported orders for ${dayGroup.displayTitle}`);
   };
 
   return (
     <TooltipProvider delayDuration={150}>
       <div className="min-h-screen bg-[#F4F7FB] text-slate-900 pb-24 lg:pb-16">
-        {/* â”€â”€ 1. Responsive Mobile & Tablet Control Center â”€â”€ */}
+        {/* ── 1. Responsive Mobile & Tablet Control Center ── */}
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 pt-3 sm:pt-4">
           {/* MOBILE HEADER (< md) - Compact fit for 320px+ screens */}
           <div className="md:hidden space-y-2.5 mb-3">
             {/* Row 1: Title + Live badge + Search/Refresh/+ POS Order */}
-            <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <h1 className="text-[15px] sm:text-[17px] font-black text-slate-950 tracking-tight whitespace-nowrap">
+                <h1 className="text-[15px] min-[380px]:text-[17px] font-black text-slate-950 tracking-tight truncate">
                   {mainTab === "kitchen" ? "Live Orders" : "Order History"}
                 </h1>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9.5px] font-bold shrink-0">
@@ -887,14 +887,14 @@ export default function OrderManagement({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {mainTab === "kitchen" && (
                   <Button
                     type="button"
                     variant="outline"
                     size="icon-sm"
                     onClick={() => setMobileSearchOpen((v) => !v)}
-                    className={`h-8 w-8 rounded-lg border-slate-200 bg-white text-slate-600 shadow-2xs cursor-pointer ${
+                    className={`h-8.5 w-8.5 rounded-xl border-slate-200 bg-white text-slate-600 shadow-2xs cursor-pointer ${
                       mobileSearchOpen || searchQuery
                         ? "border-indigo-300 text-indigo-600 bg-indigo-50/50"
                         : ""
@@ -910,7 +910,7 @@ export default function OrderManagement({
                   size="icon-sm"
                   onClick={handleRefresh}
                   disabled={isRefreshing}
-                  className="h-8 w-8 rounded-lg border-slate-200 bg-white text-slate-600 shadow-2xs cursor-pointer"
+                  className="h-8.5 w-8.5 rounded-xl border-slate-200 bg-white text-slate-600 shadow-2xs cursor-pointer"
                   aria-label="Refresh orders"
                 >
                   <RefreshCw
@@ -921,20 +921,22 @@ export default function OrderManagement({
                   type="button"
                   size="sm"
                   onClick={() => setShowManualOrderModal(true)}
-                  className="h-8 px-2.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[11px] shadow-xs cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                  className="h-8.5 px-2.5 min-[365px]:px-3 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-[11px] shadow-xs cursor-pointer flex items-center gap-1 whitespace-nowrap"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>POS Order</span>
+                  <span>
+                    POS<span className="hidden min-[365px]:inline"> Order</span>
+                  </span>
                 </Button>
               </div>
             </div>
 
             {/* Row 2: Full-Width Segmented Mode Switcher (Live Queue / History) */}
-            <div className="bg-white border border-slate-200/85 p-0.5 rounded-xl grid grid-cols-2 gap-1 shadow-2xs">
+            <div className="bg-white border border-slate-200/85 p-1 rounded-2xl grid grid-cols-2 gap-1 shadow-2xs">
               <button
                 type="button"
                 onClick={() => setMainTab("kitchen")}
-                className={`h-8 rounded-lg text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   mainTab === "kitchen"
                     ? "bg-linear-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -943,7 +945,7 @@ export default function OrderManagement({
                 <ChefHat className="w-3.5 h-3.5" />
                 <span>Live Queue</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[9.5px] font-extrabold tabular-nums ${
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold tabular-nums ${
                     mainTab === "kitchen"
                       ? "bg-white/25 text-white"
                       : "bg-slate-100 text-slate-700"
@@ -955,7 +957,7 @@ export default function OrderManagement({
               <button
                 type="button"
                 onClick={() => setMainTab("history")}
-                className={`h-8 rounded-lg text-[11.5px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   mainTab === "history"
                     ? "bg-linear-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -1813,12 +1815,12 @@ export default function OrderManagement({
 
         </div>
 
-        {/* â”€â”€ 3. Main Content Area â”€â”€ */}
+        {/* ── 3. Main Content Area ── */}
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 pt-3 sm:pt-5">
           {mainTab === "history" ? (
-            /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+            /* ═══════════════════════════════════════════════════════════════
              ORDER HISTORY VIEW (DATE & DAY WISE CHRONOLOGICAL JOURNAL)
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+             ═══════════════════════════════════════════════════════════════ */
             <div className="space-y-4 md:space-y-6">
               {/* Mobile 2x2 KPI Summary Grid (md:hidden) - Ditto Screenshot */}
               <div className="grid grid-cols-2 gap-2.5 md:hidden">
@@ -2299,7 +2301,7 @@ export default function OrderManagement({
                                         >
                                           <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="font-extrabold text-indigo-600 shrink-0">
-                                              {item.quantity || 1}Ã—
+                                              {item.quantity || 1}×
                                             </span>
                                             <span className="font-semibold text-slate-800 truncate">
                                               {item.name}
@@ -2447,7 +2449,7 @@ export default function OrderManagement({
 
                                           {/* Customer Tag */}
                                           <span className="text-[11px] font-bold text-slate-700 bg-slate-100/70 px-2 py-0.5 rounded-md">
-                                            ðŸ‘¤ {cleanCustomer}
+                                            👤 {cleanCustomer}
                                           </span>
 
                                           {/* Paid Status Badge */}
@@ -2559,9 +2561,9 @@ export default function OrderManagement({
               )}
             </div>
           ) : (
-            /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+            /* ═══════════════════════════════════════════════════════════════
              LIVE KITCHEN QUEUE VIEWS (GRID, KANBAN, POS LIST)
-             â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+             ═══════════════════════════════════════════════════════════════ */
             <div>
               {loading && processedOrders.length === 0 ? (
                 <div className="py-24 text-center">
@@ -2612,7 +2614,7 @@ export default function OrderManagement({
               ) : viewMode === "grid" ? (
                 /* KDS Grid View Mode: Mobile (< md) + Compact 3-Col Tablet & 4-5 Col Desktop (md+) */
                 <>
-                  <div className="w-full grid grid-cols-1 gap-4 md:hidden">
+                  <div className="w-full px-2 sm:px-3 grid grid-cols-1 gap-3.5 md:hidden">
                     <AnimatePresence>
                       {processedOrders.map((order) => {
                         const elapsed = getElapsedInfo(
@@ -2846,7 +2848,7 @@ export default function OrderManagement({
                                                 {isChecked ? (
                                                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                                                 ) : (
-                                                  `${item.quantity || 1}Ã—`
+                                                  `${item.quantity || 1}×`
                                                 )}
                                               </div>
 
@@ -2913,13 +2915,13 @@ export default function OrderManagement({
                               </div>
 
                               {/* Card Footer Actions */}
-                              <div className="px-4 pt-2.5 pb-3.5 border-t border-slate-100 bg-white mt-auto">
-                                <div className="flex items-center justify-between mb-2">
+                              <div className="px-4 pt-1 pb-3.5 bg-white mt-auto">
+                                <div className="flex items-center justify-between mb-2.5">
                                   <div>
                                     <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">
                                       Grand Total
                                     </span>
-                                    <span className="text-[16px] sm:text-[17px] font-black text-slate-950 tracking-tight tabular-nums">
+                                    <span className="text-[18px] font-black text-slate-950 tracking-tight tabular-nums">
                                       ₹
                                       {Number(
                                         order.total || order.total_amount || 0,
@@ -2927,67 +2929,15 @@ export default function OrderManagement({
                                     </span>
                                   </div>
 
-                                  <div className="flex items-center gap-1">
-                                    <Button
-                                      variant="outline"
-                                      size="icon"
-                                      onClick={() => handlePrintReceipt(order)}
-                                      className="w-8 h-8 rounded-lg border-slate-200 bg-white text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
-                                      title="Print Thermal Receipt"
-                                    >
-                                      <Printer className="w-3.5 h-3.5" />
-                                    </Button>
-
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="w-8 h-8 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
-                                        >
-                                          <MoreVertical className="w-4 h-4" />
-                                        </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent
-                                        align="end"
-                                        className="min-w-[175px] rounded-xl shadow-xl border border-slate-200/90 bg-white p-1 text-xs font-semibold z-50"
-                                      >
-                                        <DropdownMenuItem
-                                          onClick={() =>
-                                            handlePrintReceipt(order)
-                                          }
-                                          className="cursor-pointer py-1.5 px-2.5 rounded-lg flex items-center gap-2 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/70 whitespace-nowrap"
-                                        >
-                                          <Receipt className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                                          <span>View Bill Receipt</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                          onClick={() =>
-                                            setTimelineOrder(order)
-                                          }
-                                          className="cursor-pointer py-1.5 px-2.5 rounded-lg flex items-center gap-2 text-slate-700 hover:text-blue-600 hover:bg-blue-50/70 whitespace-nowrap"
-                                        >
-                                          <Calendar className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                          <span>Order Timeline</span>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator className="my-1 bg-slate-100" />
-                                        {!isFinished && (
-                                          <DropdownMenuItem
-                                            onClick={() =>
-                                              handleStatusUpdate(
-                                                order.id,
-                                                ORDER_STATUS.CANCELLED,
-                                              )
-                                            }
-                                            className="cursor-pointer py-1.5 px-2.5 rounded-lg flex items-center gap-2 text-rose-600 hover:bg-rose-50/70 focus:text-rose-700 whitespace-nowrap"
-                                          >
-                                            <X className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-                                            <span>Cancel Order</span>
-                                          </DropdownMenuItem>
-                                        )}
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => handlePrintReceipt(order)}
+                                    className="w-9 h-9 rounded-xl border-slate-200 bg-white text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                                    title="Print Thermal Receipt"
+                                  >
+                                    <Printer className="w-4 h-4" />
+                                  </Button>
                                 </div>
 
                                 {/* Primary Stage Transition Button */}
@@ -3883,7 +3833,7 @@ export default function OrderManagement({
                                                   {isChecked ? (
                                                     <Check className="w-4 h-4 xl:w-3 xl:h-3 stroke-[3]" />
                                                   ) : (
-                                                    `${item.quantity || 1}Ã—`
+                                                    `${item.quantity || 1}×`
                                                   )}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
@@ -4918,7 +4868,7 @@ export default function OrderManagement({
           )}
         </div>
 
-        {/* â”€â”€ 3B. Consolidated Table Billing & Settlement Sheet (shadcn Studio Drawer) â”€â”€ */}
+        {/* ── 3B. Consolidated Table Billing & Settlement Sheet (shadcn Studio Drawer) ── */}
         <Sheet
           open={!!billingTableModal}
           onOpenChange={(open) => !open && setBillingTableModal(null)}
@@ -5246,7 +5196,7 @@ export default function OrderManagement({
           </SheetContent>
         </Sheet>
 
-        {/* â”€â”€ 4. Thermal Receipt Studio Modal (80mm / 58mm Print Ready) â”€â”€ */}
+        {/* ── 4. Thermal Receipt Studio Modal (80mm / 58mm Print Ready) ── */}
         <ThermalReceiptModal
           open={!!receiptOrder}
           onClose={() => setReceiptOrder(null)}
@@ -5255,7 +5205,7 @@ export default function OrderManagement({
           paymentMethod={billingPaymentMethod}
         />
 
-        {/* â”€â”€ 5. Create Quick POS Order Modal â”€â”€ */}
+        {/* ── 5. Create Quick POS Order Modal ── */}
         <Dialog
           open={showManualOrderModal}
           onOpenChange={setShowManualOrderModal}
@@ -5430,14 +5380,14 @@ export default function OrderManagement({
           </DialogContent>
         </Dialog>
 
-        {/* â”€â”€ 6. Order Timeline & Audit Stepper Modal â”€â”€ */}
+        {/* ── 6. Order Timeline & Audit Stepper Modal ── */}
         <Dialog
           open={!!timelineOrder}
           onOpenChange={(open) => !open && setTimelineOrder(null)}
         >
           <DialogContent
             showCloseButton={false}
-            className="max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:rounded-t-3xl max-md:rounded-b-none max-md:max-h-[85dvh] md:max-w-md p-0 overflow-y-auto overflow-x-hidden md:rounded-2xl border-slate-200 bg-white shadow-2xl"
+            className="flex flex-col max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:rounded-t-3xl max-md:rounded-b-none max-md:max-h-[88dvh] md:max-w-md md:max-h-[90dvh] p-0 overflow-hidden md:rounded-2xl border-slate-200 bg-white shadow-2xl gap-0"
           >
             {timelineOrder &&
               (() => {
@@ -5523,7 +5473,7 @@ export default function OrderManagement({
 
                 return (
                   <>
-                    <div className="bg-slate-950 text-white px-5 py-4 flex items-center justify-between">
+                    <div className="bg-slate-950 text-white px-5 py-4 flex items-center justify-between shrink-0">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center text-amber-400 shrink-0">
                           <Calendar className="w-4 h-4" />
@@ -5549,20 +5499,28 @@ export default function OrderManagement({
                         variant="ghost"
                         size="sm"
                         onClick={() => setTimelineOrder(null)}
-                        className="h-8 w-8 p-0 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+                        className="h-8 w-8 p-0 rounded-full bg-white/10 text-slate-300 hover:text-white hover:bg-white/20 cursor-pointer shrink-0"
                         title="Close Timeline"
                       >
                         <X className="w-4 h-4" />
                       </Button>
                     </div>
 
-                    <div className="p-5 space-y-4">
+                    <div className="p-5 space-y-4 flex-1 min-h-0 overflow-y-auto">
                       <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
                         <div>
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
                             Current Status
                           </span>
-                          <span className="font-bold text-slate-950">
+                          <span
+                            className={`font-extrabold ${
+                              currentStatus === ORDER_STATUS.FINISHED
+                                ? "text-emerald-600"
+                                : currentStatus === ORDER_STATUS.CANCELLED
+                                  ? "text-rose-600"
+                                  : "text-slate-950"
+                            }`}
+                          >
                             {ORDER_STATUS_CONFIG[currentStatus]?.label ||
                               currentStatus}
                           </span>
@@ -5678,7 +5636,7 @@ export default function OrderManagement({
                       )}
                     </div>
 
-                    <DialogFooter className="px-5 py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
+                    <div className="px-5 py-3.5 bg-white border-t border-slate-100 grid grid-cols-2 gap-2.5 shrink-0">
                       <Button
                         type="button"
                         variant="outline"
@@ -5688,19 +5646,20 @@ export default function OrderManagement({
                           setTimelineOrder(null);
                           setReceiptOrder(target);
                         }}
-                        className="h-8 rounded-lg border-slate-200 text-xs font-semibold cursor-pointer"
+                        className="h-10 rounded-xl border-slate-200 bg-white hover:bg-indigo-50 text-slate-800 text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
                       >
-                        View Bill Receipt
+                        <Receipt className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span>View Bill Receipt</span>
                       </Button>
                       <Button
                         type="button"
                         size="sm"
                         onClick={() => setTimelineOrder(null)}
-                        className="h-8 px-4 rounded-lg bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                        className="h-10 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
                       >
                         Done
                       </Button>
-                    </DialogFooter>
+                    </div>
                   </>
                 );
               })()}
