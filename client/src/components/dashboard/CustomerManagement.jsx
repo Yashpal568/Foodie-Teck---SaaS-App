@@ -655,7 +655,7 @@ const CustomerManagement = ({ plan = 'Basic', activeItem, setActiveItem, navigat
           </CardHeader>
           <CardContent className="p-4 h-60">
             {isMounted && (
-              <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={180}>
+              <ResponsiveContainer width="100%" height={208} minWidth={100} minHeight={180} initialDimension={{ width: 400, height: 208 }}>
                 <AreaChart data={chartData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="growthGrad" x1="0" y1="0" x2="0" y2="1">
@@ -681,7 +681,7 @@ const CustomerManagement = ({ plan = 'Basic', activeItem, setActiveItem, navigat
           <CardContent className="p-4 flex flex-col items-center">
             <div className="h-40 w-full">
               {isMounted && (
-                <ResponsiveContainer width="100%" height="100%" minWidth={100} minHeight={140}>
+                <ResponsiveContainer width="100%" height={160} minWidth={100} minHeight={140} initialDimension={{ width: 280, height: 160 }}>
                   <PieChart>
                     <Pie
                       data={segmentData.length > 0 ? segmentData : [{ name: 'No data', value: 1, fill: '#e5e7eb' }]}

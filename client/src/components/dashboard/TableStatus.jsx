@@ -12,8 +12,10 @@ import {
   Check,
   Activity,
   Receipt,
-  RefreshCw
+  RefreshCw,
+  Loader2
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -182,13 +184,45 @@ const TableStatus = ({ restaurantId = 'default' }) => {
     }
   }
 
+  const [isSettling, setIsSettling] = useState(false)
+
+  const advanceOrderToFinished = async (order) => {
+    if (!order?.id) return
+    const statusChain = ['PENDING', 'ORDERED', 'PREPARING', 'READY', 'SERVED', 'BILL_REQUESTED', 'FINISHED']
+    let current = String(order.status || 'PENDING').toUpperCase()
+    if (['FINISHED', 'FINISHED_CLOSED', 'CANCELLED'].includes(current)) return
+
+    if (current === 'SERVED' || current === 'BILL_REQUESTED') {
+      await updateOrderStatus(order.id, 'FINISHED')
+      return
+    }
+
+    const startIdx = Math.max(0, statusChain.indexOf(current))
+    for (let i = startIdx + 1; i < statusChain.length; i += 1) {
+      const next = statusChain[i]
+      if (next === 'ORDERED' || next === 'BILL_REQUESTED') continue
+      await updateOrderStatus(order.id, next)
+    }
+  }
+
   const handleSettleTable = async () => {
-    if (!selectedTable || !resolvedId) return
+    if (!selectedTable || !resolvedId || isSettling) return
     const tableNum = selectedTable.table_number || selectedTable.tableNumber
+    setIsSettling(true)
     try {
-      if (tableOrder) {
-        await updateOrderStatus(tableOrder.id, 'FINISHED')
+      const allOrders = await fetchOrders(resolvedId).catch(() => [])
+      const openTableOrders = (Array.isArray(allOrders) ? allOrders : []).filter(
+        (o) =>
+          String(o.table_number || o.tableNumber) === String(tableNum) &&
+          ['PENDING', 'ORDERED', 'PREPARING', 'READY', 'SERVED', 'BILL_REQUESTED'].includes(
+            String(o.status || '').toUpperCase()
+          )
+      )
+      const targets = openTableOrders.length > 0 ? openTableOrders : (tableOrder ? [tableOrder] : [])
+      for (const ord of targets) {
+        await advanceOrderToFinished(ord)
       }
+
       await updateTableAPI(resolvedId, tableNum, {
         status: 'available',
         customers: 0,
@@ -198,13 +232,14 @@ const TableStatus = ({ restaurantId = 'default' }) => {
       })
       refreshTables()
       setSelectedTable(null)
-      if (window['toast']) {
-        window['toast'].success(`🎉 Table ${tableNum} Settled & Cleared!`, {
-          description: 'Table is now available for new guests.'
-        })
-      }
+      toast.success(`Table ${tableNum} Settled & Cleared!`, {
+        description: 'Table is now available for new guests.'
+      })
     } catch (e) {
       console.error('Error settling table:', e)
+      toast.error(e?.message || 'Failed to settle table bill. Please try again.')
+    } finally {
+      setIsSettling(false)
     }
   }
 
@@ -524,8 +559,13 @@ const TableStatus = ({ restaurantId = 'default' }) => {
                     )}
 
                     {selectedTable.status === 'billing' && (
-                      <Button className="w-full bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white h-14 rounded-3xl font-bold text-[13px] tracking-wide shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200" onClick={handleSettleTable}>
-                        <Check className="w-4 h-4 mr-2" /> SETTLE BILL & FREE TABLE
+                      <Button
+                        disabled={isSettling}
+                        className="w-full bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white h-14 rounded-3xl font-bold text-[13px] tracking-wide shadow-lg shadow-indigo-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                        onClick={handleSettleTable}
+                      >
+                        {isSettling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+                        {isSettling ? 'SETTLING TABLE...' : 'SETTLE BILL & FREE TABLE'}
                       </Button>
                     )}
 
