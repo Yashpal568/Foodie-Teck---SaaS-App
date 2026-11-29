@@ -1,190 +1,241 @@
-# 🍽️ Servora (FoodieTech) — Next-Gen Autonomous Restaurant Platform & SaaS Engine
+# Servora (`FoodieTech`) — Multi-Tenant Restaurant OS & SaaS Platform
 
 <div align="center">
 
 ![Servora Hero Banner](./docs/assets/servora_hero_banner.jpg)
 
-[![Vite](https://img.shields.io/badge/Vite-5.0+-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![React](https://img.shields.io/badge/React-18.0+-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Realtime-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS%203.0+-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-7.3-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS%204.1-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%26%20Storage-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Express](https://img.shields.io/badge/Express-5.2-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
-**An ultra-modern, real-time restaurant operating system and multi-tenant SaaS ecosystem powered by 100% dynamic PostgreSQL data streams, contactless QR ordering, live kitchen telemetry, and automated financial intelligence.**
+**A zero-commission, multi-tenant restaurant operating system and SaaS platform featuring contactless QR ordering, a real-time Kitchen Display System (KDS), POS & GST billing, tiered subscription entitlements, and private document storage.**
 
-[Explore Features](#-core-platform-pillars) • [Live Demos & Visuals](#-concept-art--visual-showcases) • [Architecture](#-system-architecture) • [Getting Started](#-quick-start-guide)
-
-</div>
-
----
-
-## 📸 Concept Art & Visual Showcases
-
-### 1. Smart Table QR Ordering & Interactive Menu
-> Seamless table-side experience with instant QR scanning, draggable cart, dynamic menu categories, and live order tracking.
-
-<div align="center">
-
-![Smart QR Table Ordering](./docs/assets/qr_smart_ordering.jpg)
+[Project Overview](#1-project-overview) • [Core Features](#2-core-features) • [Technology Stack](#3-technology-stack) • [Setup](#5-local-development-setup) • [Security](#8-security-architecture) • [Testing](#9-testing-and-build-commands)
 
 </div>
 
 ---
 
-### 2. High-Precision Kitchen Telemetry & Live KDS
-> Real-time order dispatch, automated ticket progression, prep timers, and instant kitchen-to-floor synchronization.
+## 1. Project Overview
 
-<div align="center">
+Servora (`Yashpal568/Foodie-Teck---SaaS-App`) is a full-stack SaaS platform built for restaurants, cafes, and bars to run contactless QR dining, live kitchen operations, POS billing, and GST invoicing without aggregator commissions. It consists of:
 
-![Kitchen KDS Telemetry](./docs/assets/kitchen_kds_telemetry.jpg)
-
-</div>
-
----
-
-### 3. Executive SaaS Analytics & Multi-Tenant Command Hub
-> Complete merchant intelligence suite with real-time sales telemetry, table occupancy metrics, and cross-channel revenue streams.
-
-<div align="center">
-
-![SaaS Analytics Engine](./docs/assets/saas_analytics_engine.jpg)
-
-</div>
+- **`client/`**: React 19 + Vite SPA serving the public marketing site, signed customer QR menus, the multi-tenant merchant console (`/console/:restaurantId`), and the platform admin portal (`/admin/*`).
+- **`server/`**: Express 5 backend API handling authoritative server-side billing/settlement calculations, admin session verification, email notifications (Nodemailer), PDF invoice attachments, QZ Tray payload signing, and scheduled subscription jobs.
+- **`supabase/migrations/`**: PostgreSQL schema hardening, atomic order RPCs, Row-Level Security (RLS) policies, realtime publications, and private Supabase Storage policies.
 
 ---
 
-### 4. Platform SuperAdmin Financial Control (`/admin/revenue`)
-> Real-time SaaS telemetry tracking Net MRR, ARR, ARPU, LTV, Plan Tier Distribution, and GateSphere UPI payment verification.
+## 2. Core Features
 
-<div align="center">
-
-![Platform Admin Revenue Dashboard](./client/admin_revenue_after_sql_fix.png)
-
-</div>
-
----
-
-## 🌟 Core Platform Pillars
-
-### 📱 1. Customer Dining Experience
-* **Contactless QR Ordering**: Scan-and-order flow tied directly to table sessions (`/menu/:restaurantId?table=N`).
-* **Interactive Dynamic Catalog**: Live search, category filtering, dietary indicators, spice levels, and instant out-of-stock badges.
-* **Draggable Smart Cart**: Physics-based floating cart button with boundary constraints and frictionless item adjustment.
-* **Live Order Progression**: Real-time status tracker (Placed ➔ In Kitchen ➔ Cooking ➔ Ready ➔ Served).
-* **Instant Waiter Calling**: One-tap waiter assistance broadcasting directly to merchant notification channels.
-
-### 🏪 2. Merchant Operations & Floor Management
-* **100% Dynamic Menu Engineering**: Instant creation, price updates, category management, and single-click stock toggling stored authoritatively in Supabase.
-* **Table & QR Network Generator**: Automated generation and bulk export of high-resolution QR codes with customizable table limits.
-* **Live Session Monitoring**: Visual floor map displaying active dining sessions, open carts, and table occupancy.
-* **Realtime Kitchen Display System (KDS)**: Order queue synchronization with auditory alerts and status dispatch.
-* **Merchant Multi-Tenant Boundary**: Secure route authentication (`MerchantProtectedRoute`) isolating tenant resources.
-
-### 🛡️ 3. SuperAdmin Financial Intelligence & GateSphere Engine
-* **SaaS Telemetry Suite**: Live calculation of Monthly Recurring Revenue (MRR), Annual Run Rate (ARR), Average Revenue Per User (ARPU), and Lifetime Value (LTV).
-* **GateSphere Manual UPI Payment Gateway**: Automated UTR matching and instant one-click subscription approval.
-* **Subscription Tier Engine**: Granular limits enforcement (Starter, Pro, Enterprise) on menu items, active tables, and analytics access.
-* **Forensic Audit Logging**: Cryptographic tracking of administrative actions, plan overrides, and payment verification records.
+- **Restaurant Onboarding & Authentication**: Merchant registration (`/register`), email verification, login (`/login`), password reset flows, and a guided `OnboardingChecklist` with live setup completion tracking and Grand Opening launch modal.
+- **Restaurant Dashboard & Settings**: Multi-tab merchant console (`/console/:restaurantId`) with lazy-loaded workspace modules, profile/brand showcase, real-time alert chimes, password & 2FA security settings, and GST configuration (`TaxSettings`).
+- **Menu Management & Customer-Facing Menus**: Dynamic menu item & category management (`MenuManagement`) with Cloudinary image uploads, stock availability toggles, and a fast, mobile-first customer QR menu (`/menu`) supporting search, dietary filters, cart, and live GST calculation.
+- **QR Code & Table Management**: Signed, tamper-proof Universal Restaurant QR and per-table QR generation (`QRCodeManagement`, `QRTemplateStudioModal`), floor occupancy tracking (`TableSessions`), and automated seat/billing status updates.
+- **Order Management & POS**: Live Kitchen Display System (`OrderManagement`) with `Kanban`, `Grid`, and `List` views, 5-minute stage progression timers (`PREPARING -> READY -> SERVED`), `POSTerminal`, `SplitPaymentModal`, and `ThermalReceiptModal` (`80mm`, `58mm`, `A4`, `A5`, `Letter` PDF/print + QZ Tray integration).
+- **Subscription Plans & Tiered Limits**: Tiered plan engine (`Starter`, `Professional`, `Enterprise`, and `All-in-One Welcome/Unlimited`) with dynamic `subscription_plans` overrides, cycle parsing (`planCycles.js`), and enforced table/menu limits (`planLimits.js`).
+- **CRM & Analytics Entitlements**: Plan-gated `CustomerManagement` and `AnalyticsDashboard` modules with live `subscription_plans` realtime entitlement synchronization in `Sidebar`.
+- **Admin Dashboard & Restaurant Verification**: Platform SuperAdmin portal (`/admin/dashboard`, `/admin/customers`, `/admin/verifications`, `/admin/plans`, `/admin/revenue`, `/admin/audit`, `/admin/support`, `/admin/settings`) featuring `AdminRestaurantDetailsSheet` for full merchant inspection.
+- **UPI Payment Verification**: Manual UPI payment submission (`UPIPaymentModal`) with UTR validation, optional payment proof upload, and admin verification workflows.
+- **Private FSSAI & Payment Document Storage**: Private Supabase Storage uploads (`privateStorage.service.js`, `uploadMetadata.service.js`) storing optional FSSAI certificates and payment proofs in private buckets rather than public URLs.
+- **Admin-Only Signed Document Previews**: Short-lived signed URL generation (`AdminRestaurantDetailsSheet`) for authorized owners and platform admins.
+- **Orphaned Document Cleanup & Recovery**: Orphan tracking (`ORPHAN_CLEANUP_PENDING` audit events) and cleanup/retry helpers to prevent dangling storage objects if a database mutation fails after upload.
+- **Marketing Landing Page**: Modular landing experience (`client/src/components/landing/*`) with interactive QR-to-KDS sandbox, ROI calculator, live pricing section, and `get_public_landing_stats()` RPC integration (with non-fatal frontend fallback if the RPC is not yet deployed).
 
 ---
 
-## ⚡ System Architecture
+## 3. Technology Stack
 
-```mermaid
-graph TD
-    A[Customer Table QR] -->|Scan & Order| B[Customer Menu SPA]
-    B -->|PostgreSQL Mutation| C[(Supabase Database)]
-    C -->|Realtime WebSocket Broadcast| D[Merchant Console]
-    C -->|Realtime WebSocket Broadcast| E[Kitchen Display KDS]
-    D -->|Stock / Menu Updates| C
-    F[Platform Admin] -->|Verify UPI UTR & Grants| C
-    C -->|Dynamic Subscription State| D
+| Layer | Technologies Verified in `package.json` |
+|---|---|
+| **Frontend** | React `19.2`, Vite `7.3`, React Router `7.12`, React Helmet Async `3.0` |
+| **Styling & UI** | Tailwind CSS `4.1` (`@tailwindcss/vite`), Radix UI / shadcn/ui, Framer Motion `12.31`, Lucide React, Sonner |
+| **Charts & PDF / QR** | Recharts `3.7`, `jspdf` `4.2` + `jspdf-autotable`, `qrcode`, `qz-tray` |
+| **Backend API** | Node.js, Express `5.2`, Helmet `8.1`, CORS, Nodemailer `10.6`, PDFKit `0.19`, `node-cron` |
+| **Database & Storage** | Supabase (`@supabase/supabase-js` `2.100+` client / `2.112+` server): PostgreSQL, Auth, Realtime, Private Storage |
+| **Testing & Linting** | Vitest `5.1` (`jsdom`), Node built-in test runner (`node --test`), ESLint `9.39` |
+
+---
+
+## 4. Repository Structure
+
+```text
+foodie-tech/
+├── client/                     # React + Vite frontend SPA
+│   ├── public/                 # Static assets, SEO files, landing images
+│   └── src/
+│       ├── __tests__/          # Vitest unit, security, upload, and UI regression suites
+│       ├── components/         # admin/, dashboard/, landing/, layout/, menu/, pos/, receipt/, settings/, ui/
+│       ├── hooks/              # useOrderManagement, useRestaurantProfile, etc.
+│       ├── lib/                # supabase, adminSupabase, adminAuth, adminDataService, api
+│       ├── pages/              # Dashboard, CustomerMenu, admin/*, marketing/*
+│       ├── services/           # order, restaurant, menu, privateStorage, uploadMetadata, cloudinary, admin
+│       └── utils/              # planLimits, planCycles, orderPipelineHelpers, receiptHelpers, printConfig
+├── server/                     # Express 5 API server
+│   ├── middleware/             # Auth, tenant isolation, admin guards
+│   ├── routes/                 # Billing, admin, email, QZ signing routes
+│   ├── services/               # Email & PDF services
+│   ├── jobs/                   # Cron jobs (subscription expiry checks)
+│   └── tests/                  # Backend security, billing, email, QZ signing tests
+├── supabase/
+│   └── migrations/             # Ordered PostgreSQL & Storage RLS migrations
+├── tests/
+│   └── load/                   # Load, realtime, cancellation, and tenant-isolation test scripts
+├── docs/                       # Architecture, PRD, security, and testing documentation
+└── package.json                # Root workspace & load-test scripts
 ```
 
-### 🗄️ Database-First Dynamic Hydration
-* **Zero Client-Side Mock Caching**: Removed legacy `localStorage` overrides in favor of direct Supabase PostgreSQL streaming for single-source-of-truth consistency.
-* **Realtime Event Channels**:
-  * `orders:rid=<uuid>`: Instantaneous order placement and status updates.
-  * `waiter-toasts:rid=<uuid>`: Real-time service requests.
-  * `table_sessions`: Live table status and active party counts.
-  * `subscriptions`: Dynamic lock/unlock triggers upon admin payment verification.
-
 ---
 
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Frontend Framework** | [React 18](https://reactjs.org/) + [Vite](https://vitejs.dev/) |
-| **Styling & UI** | [Tailwind CSS](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) |
-| **Animations** | [Framer Motion](https://www.framer.com/motion/) |
-| **Icons** | [Lucide React](https://lucide.dev/) |
-| **Database & Realtime** | [Supabase](https://supabase.com/) (PostgreSQL + PostgREST + WebSockets) |
-| **Authentication** | Supabase Auth + Multi-Tenant RBAC Protection |
-| **Analytics & Charts** | Recharts + Custom Telemetry Engines |
-
----
-
-## 🚀 Quick Start Guide
+## 5. Local Development Setup
 
 ### Prerequisites
-* **Node.js** v18.0 or higher
-* **npm** or **yarn** / **pnpm**
-* A free [Supabase](https://supabase.com/) project
+- **Node.js** v18+ (v20+ recommended)
+- **npm**
+- A configured [Supabase](https://supabase.com/) project
 
-### 1. Clone & Install
-```bash
-# Clone the repository
-git clone https://github.com/your-org/foodie-tech.git
-cd foodie-tech/client
+### Install & Run
 
-# Install dependencies
-npm install
-```
+1. **Install dependencies** (frontend and backend):
+   ```bash
+   npm --prefix client install
+   npm --prefix server install
+   ```
 
-### 2. Configure Environment Variables
-Create a `.env` file in `client/`:
-```env
-VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key-here
-VITE_ENABLE_REVENUE_METRICS=true
-```
+2. **Start the frontend dev server** (from repo root):
+   ```bash
+   npm run dev
+   ```
+   *(Runs `npm --prefix client run dev` on `http://localhost:5173`.)*
 
-### 3. Launch Development Server
-```bash
-npm run dev
-```
-
-Visit `https://servora.quantumesh.in` in production or `http://localhost:5173` locally.
+3. **Start the backend API server** (in a separate terminal):
+   ```bash
+   npm --prefix server run dev
+   ```
+   *(Or `npm --prefix server start` for non-watch mode.)*
 
 ---
 
-## 📱 URL Routing Sitemap
+## 6. Environment Configuration
+
+Create `client/.env` and `server/.env` from their `.env.example` templates. Never commit real keys or secrets.
+
+### Client (`client/.env`)
+| Variable | Purpose |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase public anon key |
+| `VITE_API_URL` | Backend Express API base URL |
+| `VITE_APP_URL` | Canonical public frontend origin (used for QR links & redirects) |
+| `VITE_CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for public menu/brand images |
+| `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned Cloudinary upload preset for menu/brand images |
+| `VITE_PLATFORM_UPI_ID` | Platform UPI ID displayed in subscription checkout |
+
+### Server (`server/.env`)
+| Variable | Purpose |
+|---|---|
+| `PORT` | Express server port |
+| `NODE_ENV` | `development` or `production` |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key (or `SUPABASE_SECRET_KEY`; server-only) |
+| `ALLOWED_ORIGINS` | Comma-separated CORS allowlist origins |
+| `FRONTEND_URL` | Primary frontend URL for password reset & email links |
+| `GMAIL_USER` | SMTP/Gmail sender account |
+| `GMAIL_APP_PASSWORD` | SMTP/Gmail app password |
+| `EMAIL_FROM` | Outgoing sender display address |
+| `QZ_CERT_PEM` | QZ Tray public certificate PEM (optional for thermal silent printing) |
+| `QZ_PRIVATE_KEY` | QZ Tray RSA private key PEM for `/api/print/qz-sign` |
+| `ALLOW_STAGING_SUPABASE` | Staging guard flag if applicable |
+
+---
+
+## 7. Supabase Setup
+
+Apply the migrations in `supabase/migrations/` in exact timestamp order:
+
+1. `20261127000001_security_hardening_rls.sql`
+2. `20261127000002_atomic_order_and_data_integrity.sql`
+3. `20261127000003_restaurant_gstin.sql`
+4. `20261127000004_cancellation_inventory_and_suspension_rls.sql`
+5. `20261127000005_enable_realtime_tables.sql`
+6. `20261128000001_scale2_phase1_indexes_and_rpc_opt.sql`
+7. `20261128000002_enable_menu_and_gst_realtime.sql`
+8. `20261128000003_protect_public_stock_quantity.sql`
+9. `20261128000004_isolate_authenticated_menu_select.sql`
+10. `20261129000001_seed_plans_and_landing_stats.sql` — creates `public.get_public_landing_stats()`. *(Note: `LandingPage.jsx` includes a non-fatal fallback if this RPC has not yet been deployed to production.)*
+11. `20261129000002_admin_visibility_phase2.sql`
+12. `20261129000003_private_document_storage.sql` — provisions the two private Storage buckets and `storage.objects` RLS policies.
+13. `20261129000004_audit_logs_strict_rls.sql` — enforces strict allowlists on `audit_logs` inserts.
+
+### Private Storage Buckets Required
+- **`restaurant-legal-documents`** (`public = false`, 5 MB limit; JPEG, PNG, WebP, AVIF, PDF) — stores merchant FSSAI certificates.
+- **`restaurant-payment-proofs`** (`public = false`, 5 MB limit; JPEG, PNG, WebP, AVIF) — stores UPI payment screenshots.
+
+---
+
+## 8. Security Architecture
+
+- **Supabase Auth**: JWT-backed authentication for merchants and platform admins; expired/malformed tokens are rejected (`401`).
+- **Tenant Isolation**: Restaurant ownership is enforced via `private.owns_restaurant(...)` in PostgreSQL RLS and server-side tenant guards, preventing cross-restaurant reads or mutations.
+- **Row-Level Security (RLS)**: Enabled across tenant tables (`restaurants`, `orders`, `menu_items`, `gst_settings`, `audit_logs`, etc.), with strict insert allowlists on `audit_logs` (`audit_logs_admin_insert`, `audit_logs_tenant_insert`: `'MENU_CHANGE'`, `'PAYMENT_SUBMITTED'`, `'ORPHAN_CLEANUP_PENDING'`).
+- **Private Storage Buckets & Signed URLs**: Sensitive FSSAI and payment proof documents are stored in private buckets (`public = false`), scoped by `private.storage_object_restaurant_id(name)`, and accessed exclusively via short-lived signed URLs.
+- **Platform-Admin Authorization**: Admin routes and SQL policies require verified `SUPER_ADMIN` claims (`private.is_platform_admin()` / `app_metadata` verification via `/api/admin/session`), never trusting client `user_metadata`.
+
+---
+
+## 9. Testing and Build Commands
+
+```bash
+# Frontend Vitest suite (client/src/__tests__/)
+npm --prefix client test -- --run --maxWorkers=2
+
+# Backend server tests (server/tests/*.test.js)
+npm --prefix server test
+
+# Frontend ESLint
+npm run lint
+
+# Frontend production build
+npm run build
+```
+
+Root `package.json` also provides load/verification scripts under `tests/load/` (e.g., `npm run load:verify-env`, `npm run load:dry-run`, `npm run load:isolation`).
+
+---
+
+## 10. Production Build and Deployment Notes
+
+- `npm run build` runs `vite build --emptyOutDir` inside `client/`, outputting static assets to `client/dist/` with source maps disabled and route/tab code-splitting (`React.lazy` in `App.jsx` and `Dashboard.jsx`).
+- Ensure all `VITE_*` build-time variables are configured in your hosting provider (e.g., Netlify/Vercel/Cloudflare) and all `server/.env` variables are configured for the Express API host.
+- Apply `supabase/migrations/` before enabling features that depend on new tables, buckets, or RPCs.
+
+---
+
+## 11. Important Developer Notes and Known Limitations
+
+- **Demo Mode (`demo-merchant`)**: Demo console changes (such as demo GST settings or demo orders) are stored locally in `localStorage` so visitors can explore without mutating production Supabase records.
+- **Public Landing Stats RPC**: `LandingPage.jsx` calls `supabase.rpc('get_public_landing_stats')` and falls back silently to static KPI labels if `20261129000001_seed_plans_and_landing_stats.sql` has not been applied on the target Supabase project.
+- **ESLint Baseline**: `npm run lint` (`eslint .` in `client/`) currently reports pre-existing lint issues in untouched legacy test/utility files (such as `no-undef` for `process` in Node/Vite configs and `no-unused-vars` in older components).
+
+---
+
+## URL Routing Sitemap
 
 | Route | Description | Access Level |
 |---|---|---|
-| `/` | Servora Marketing & Product Showcase | Public |
-| `/login` | Merchant & Partner Portal Login | Public |
-| `/register` | New Merchant Onboarding & Setup | Public |
-| `/menu/:restaurantId` | Live Digital Customer Ordering Menu | Public (QR Scanned) |
-| `/console/:restaurantId` | Merchant Dashboard & Kitchen Center | Protected (Merchant) |
-| `/admin/revenue` | SuperAdmin Financial Intelligence Suite | Protected (Admin) |
+| `/` | Servora Marketing & Interactive QR-to-KDS Showcase | Public |
+| `/pricing`, `/about`, `/contact`, `/docs` | Marketing, Pricing, Documentation & Support Pages | Public |
+| `/login`, `/register`, `/forgot-password` | Merchant Auth & Onboarding | Public |
+| `/menu` | Signed Digital Customer Ordering Menu | Public (Signed QR) |
+| `/console/:restaurantId` | Merchant Dashboard, KDS, POS, Tables, QR & Settings | Protected (Merchant) |
+| `/admin/dashboard`, `/admin/verifications`, `/admin/customers`, `/admin/plans`, `/admin/revenue`, `/admin/audit` | Platform SuperAdmin Portal | Protected (Admin) |
 
 ---
 
-## 📄 License & Acknowledgements
+## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
-Special thanks to:
-* [Supabase](https://supabase.com/) for PostgreSQL and Realtime infrastructure.
-* [Tailwind CSS](https://tailwindcss.com/) & [shadcn/ui](https://ui.shadcn.com/) for UI architecture.
-* [Framer Motion](https://www.framer.com/motion/) for fluid interface physics.
-
----
-
-<div align="center">
-
-**Servora** — *Transforming the Global Dining Experience with Autonomous Intelligence.* 🍽️✨
-
-</div>
+Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
