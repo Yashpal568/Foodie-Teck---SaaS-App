@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import MarketingNavbar from '@/components/marketing/MarketingNavbar'
+import Navbar from '@/components/landing/Navbar'
 import MarketingFooter from '@/components/marketing/MarketingFooter'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -13,7 +13,7 @@ export default function MarketingLayout() {
 
   return (
     <div className="min-h-screen bg-white font-sans selection:bg-blue-600 selection:text-white">
-      <MarketingNavbar />
+      <Navbar />
       
       <main>
         <AnimatePresence mode="wait">

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { QrCode, LayoutGrid, LayoutDashboard, Menu, X } from 'lucide-react'
 import { getCachedSession } from '@/lib/supabase'
 
@@ -15,6 +15,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     let active = true
@@ -41,7 +42,17 @@ export default function Navbar() {
     const target = document.getElementById(id)
     if (target) {
       target.scrollIntoView({ behavior: 'smooth' })
+      return
     }
+    if (link.href === '#pricing') {
+      if (location.pathname === '/pricing') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else {
+        navigate('/pricing')
+      }
+      return
+    }
+    navigate(`/${link.href}`)
   }
 
   return (
@@ -66,6 +77,8 @@ export default function Navbar() {
               className={
                 link.isRoute
                   ? 'text-brand-600 font-semibold hover:text-brand-700 transition-colors flex items-center gap-1.5'
+                  : link.href === '#pricing' && location.pathname === '/pricing'
+                  ? 'text-brand-600 font-semibold transition-colors'
                   : 'hover:text-brand-600 transition-colors'
               }
             >
