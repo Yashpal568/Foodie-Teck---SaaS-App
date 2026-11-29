@@ -57,9 +57,9 @@ export default function ProfileSettings({
       />
 
       {/* 🌟 1. RESTAURANT BRAND & COVER SHOWCASE CARD 🌟 */}
-      <Card className="border border-slate-200/80 shadow-md hover:shadow-xl transition-all duration-300 rounded-[2rem] bg-white overflow-hidden">
+      <Card className="border border-slate-200/80 shadow-sm hover:shadow-lg transition-all duration-300 rounded-3xl bg-white overflow-hidden">
         {/* Panoramic Cover Banner with Ambient Dark Overlay */}
-        <div className="relative h-56 sm:h-64 md:h-72 w-full bg-slate-900 overflow-hidden group">
+        <div className="relative h-52 sm:h-64 md:h-72 w-full bg-[#090D1F] overflow-hidden group">
           {profileData.cover ? (
             <img 
               src={profileData.cover} 
@@ -67,10 +67,10 @@ export default function ProfileSettings({
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-              <div className="text-center text-slate-500 space-y-2">
-                <ImageIcon className="w-12 h-12 mx-auto opacity-40" />
-                <p className="text-xs font-semibold uppercase tracking-widest">No Cover Banner Uploaded</p>
+            <div className="w-full h-full bg-[radial-gradient(ellipse_at_top_right,rgba(99,91,255,0.28),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,196,94,0.16),transparent_50%)] bg-[#090D1F] flex items-center justify-center">
+              <div className="text-center text-slate-400 space-y-2">
+                <ImageIcon className="w-11 h-11 mx-auto opacity-45 text-[#F5C45E]" />
+                <p className="text-xs font-bold uppercase tracking-widest text-slate-300">No Cover Banner Uploaded</p>
               </div>
             </div>
           )}
@@ -124,11 +124,11 @@ export default function ProfileSettings({
             <div className="flex-1 pb-1 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#090D1F] tracking-tight">
                     {profileData.name || 'Servora Restaurant'}
                   </h2>
-                  <Badge className="bg-amber-50 text-amber-800 border border-amber-300/80 font-black text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-xs">
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-600" /> Verified Merchant
+                  <Badge className="bg-[#F5C45E]/15 text-[#9A6E0A] border border-[#F5C45E]/50 font-black text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-xs">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#D49A1A]" /> Verified Merchant
                   </Badge>
                 </div>
 
