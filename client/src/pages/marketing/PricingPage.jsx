@@ -73,7 +73,10 @@ export default function PricingPage() {
   const scrollSlider = (direction) => {
     if (!sliderRef.current) return
     const container = sliderRef.current
-    const step = Math.max(320, Math.round(container.clientWidth * 0.72))
+    const step =
+      container.clientWidth < 640
+        ? container.clientWidth + 24
+        : Math.max(320, Math.round(container.clientWidth * 0.72))
     container.scrollBy({
       left: direction === 'next' ? step : -step,
       behavior: 'smooth',
@@ -296,12 +299,12 @@ export default function PricingPage() {
         )}
 
         {plans.length > 1 && (
-          <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200">
+          <div className="mt-7 inline-flex flex-nowrap items-center justify-center gap-0.5 sm:gap-1 p-1 rounded-full bg-slate-100 border border-slate-200 max-w-full">
             <button
               type="button"
               onClick={() => setBilling('monthly')}
               className={cn(
-                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                "px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer",
                 billing === 'monthly'
                   ? "bg-slate-950 text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-950"
@@ -313,7 +316,7 @@ export default function PricingPage() {
               type="button"
               onClick={() => setBilling('quarterly')}
               className={cn(
-                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
+                "px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer",
                 billing === 'quarterly'
                   ? "bg-slate-950 text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-950"
@@ -321,17 +324,18 @@ export default function PricingPage() {
             >
               <span>Quarterly</span>
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                "px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold whitespace-nowrap",
                 billing === 'quarterly' ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-700"
               )}>
-                ₹2,100 Welcome
+                <span className="sm:hidden">₹2,100</span>
+                <span className="hidden sm:inline">₹2,100 Welcome</span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => setBilling('annual')}
               className={cn(
-                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
+                "px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1 sm:gap-1.5 cursor-pointer",
                 billing === 'annual'
                   ? "bg-slate-950 text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-950"
@@ -339,10 +343,11 @@ export default function PricingPage() {
             >
               <span>Annual</span>
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                "px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold whitespace-nowrap",
                 billing === 'annual' ? "bg-emerald-500 text-white" : "bg-emerald-100 text-emerald-700"
               )}>
-                Save 20%
+                <span className="sm:hidden">-20%</span>
+                <span className="hidden sm:inline">Save 20%</span>
               </span>
             </button>
           </div>
@@ -474,8 +479,8 @@ export default function PricingPage() {
                 ref={isSlider ? sliderRef : undefined}
                 className={cn(
                   isSlider
-                    ? "flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-1 items-stretch"
-                    : "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-4",
+                    ? "flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-0 sm:px-1 items-stretch"
+                    : "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-4 max-w-md mx-auto md:max-w-none",
                   !isSlider && visiblePlans.length >= 3 && "lg:grid-cols-3"
                 )}
               >
@@ -487,7 +492,7 @@ export default function PricingPage() {
                     transition={{ delay: idx * 0.06, duration: 0.35 }}
                     className={cn(
                       "p-6 sm:p-7 rounded-3xl transition-all duration-300 flex flex-col justify-between relative bg-white",
-                      isSlider && "snap-start shrink-0 w-[85vw] sm:w-[340px] lg:w-[calc((100%-3rem)/3)]",
+                      isSlider && "snap-center sm:snap-start shrink-0 w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]",
                       p.popular
                         ? "border-2 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-1 ring-indigo-500/10"
                         : "border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-lg"
