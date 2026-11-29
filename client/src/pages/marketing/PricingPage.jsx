@@ -228,23 +228,6 @@ const faqs = [
     a: "Servora's QR ordering flow is designed for direct restaurant orders and payments. Any third-party payment-provider charges, if applicable, are separate from the subscription."
   }
 ]
-  {
-    q: "How many tables and QR codes can I generate?",
-    a: "You get completely UNLIMITED tables and QR codes! Generate as many table standees, counter QRs, and takeaway QR codes as your restaurant needs without extra charges."
-  },
-  {
-    q: "How many menu items can I add?",
-    a: "Unlimited! Add all your appetizers, main courses, beverages, combos, and custom variations with photos and descriptions without any limit."
-  },
-  {
-    q: "What is the duration of this ₹2,100 plan?",
-    a: "This plan gives you 3 full months (90 days) of full access, which works out to just ₹700 per month. After 3 months, you can easily renew to keep services active."
-  },
-  {
-    q: "Is there any commission on orders?",
-    a: "0% commission! Every rupee your customers pay via UPI (GPay, PhonePe, Paytm, etc.) or cash goes directly to your bank account."
-  }
-]
 
 export default function PricingPage() {
   const navigate = useNavigate()
