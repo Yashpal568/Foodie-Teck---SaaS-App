@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import OverviewCards from "../components/dashboard/OverviewCards";
 import RecentOrders from "../components/dashboard/RecentOrders";
@@ -462,6 +462,9 @@ function Dashboard() {
   }
 
   if (!plan || isExpired) {
+    if (!subDetails.pendingApproval) {
+      return <Navigate to="/pricing" replace />;
+    }
     return (
       <SubscriptionLockOverlay
         planName={plan?.name || "All-in-One Unlimited"}
