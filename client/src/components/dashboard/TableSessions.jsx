@@ -128,8 +128,9 @@ const TableSessions = ({
   navigate,
   restaurantId,
   plan,
+  liveDbPlan = null,
 }) => {
-  const planDetails = getPlanDetails(plan?.name);
+  const planDetails = getPlanDetails(plan?.name, liveDbPlan);
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedTable, setSelectedTable] = useState(null);

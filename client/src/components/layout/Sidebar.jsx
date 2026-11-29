@@ -194,6 +194,39 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
     navigate('/login', { replace: true })
   }
   const [subData, setSubData] = useState({ daysLeft: 30, planName: 'Professional' })
+  const [liveDbPlan, setLiveDbPlan] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    const fetchLivePlan = async () => {
+      if (!subData.planName) return
+      try {
+        const { data: rows } = await supabase.from('subscription_plans').select('*')
+        if (!active || !rows?.length) return
+        const target = subData.planName.trim().toLowerCase()
+        const match = rows.find((r) => {
+          const rName = String(r.name || '').trim().toLowerCase()
+          if (rName === target) return true
+          if (r.id === 'PLN-UNLIMITED' && (target.includes('unlimited') || target.includes('welcome') || target.includes('all-in-one'))) return true
+          return false
+        })
+        if (match) setLiveDbPlan(match)
+      } catch {
+        // Fallback to static tier map
+      }
+    }
+    fetchLivePlan()
+
+    const channel = supabase
+      .channel('sidebar_live_plan_entitlements')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscription_plans' }, fetchLivePlan)
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [subData.planName])
 
   useEffect(() => {
     const checkSub = async () => {
@@ -257,7 +290,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
           {menuItems.map((item) => {
             const Icon = item.icon
             const badgeCount = item.id === 'orders' ? counts.orders : item.id === 'tables' ? counts.tables : null
-            const planDetails = getPlanDetails(subData.planName)
+            const planDetails = getPlanDetails(subData.planName, liveDbPlan)
             const isLocked = 
               (item.id === 'customers' && !planDetails.crmUnlocked) ||
               (item.id === 'analytics' && !planDetails.advancedAnalytics)

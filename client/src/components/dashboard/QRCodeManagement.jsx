@@ -146,8 +146,8 @@ const loadQRCodesFromStorage = async (restaurantId, limit = 10) => {
   return []
 }
 
-export default function QRCodeManagement({ activeItem, setActiveItem, navigate, plan, restaurantId: propRestaurantId }) {
-  const planDetails = getPlanDetails(plan?.name)
+export default function QRCodeManagement({ activeItem, setActiveItem, navigate, plan, liveDbPlan = null, restaurantId: propRestaurantId }) {
+  const planDetails = getPlanDetails(plan?.name, liveDbPlan)
   const tableLimit = planDetails.tableLimit
   const initialRid = propRestaurantId || (typeof window !== 'undefined' && window.location.pathname.includes('/console/') ? decodeURIComponent(window.location.pathname.split('/console/')[1] || '').split('/')[0] : null) || 'demo-merchant'
   const [restaurantId, setRestaurantId] = useState(initialRid)
@@ -697,15 +697,28 @@ export default function QRCodeManagement({ activeItem, setActiveItem, navigate, 
                     max={effectiveLimit}
                     value={tableCount}
                     onChange={(e) => {
-                      const val = parseInt(e.target.value) || 1
-                      setTableCount(Math.min(effectiveLimit, Math.max(1, val)))
+                      const val = parseInt(e.target.value, 10) || 1
+                      if (val > effectiveLimit) {
+                        setTableCount(effectiveLimit)
+                        toast.info(`Table limit (${effectiveLimit}) reached on your ${planDetails.name} plan`)
+                        setShowUpgradeModal(true)
+                        return
+                      }
+                      setTableCount(Math.max(1, val))
                     }}
                     className="h-11 sm:h-12 text-center text-base sm:text-lg font-black rounded-xl sm:rounded-2xl bg-white border-slate-200"
                   />
 
                   <button
                     type="button"
-                    onClick={() => setTableCount(prev => Math.min(effectiveLimit, prev + 1))}
+                    onClick={() => {
+                      if (tableCount >= effectiveLimit) {
+                        toast.info(`Table limit (${effectiveLimit}) reached on your ${planDetails.name} plan`)
+                        setShowUpgradeModal(true)
+                        return
+                      }
+                      setTableCount(prev => Math.min(effectiveLimit, prev + 1))
+                    }}
                     className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4 sm:w-5 sm:h-5" />

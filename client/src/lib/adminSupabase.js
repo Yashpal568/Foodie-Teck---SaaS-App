@@ -4,7 +4,11 @@ import { verifyAdminSession } from './adminAuth'
 let _adminAuthPromise = null
 
 export const ensureAdminSession = async () => {
-  if (_adminAuthPromise) return _adminAuthPromise
+  if (_adminAuthPromise) {
+    const cached = await _adminAuthPromise
+    if (cached) return cached
+    _adminAuthPromise = null
+  }
 
   _adminAuthPromise = (async () => {
     try {
