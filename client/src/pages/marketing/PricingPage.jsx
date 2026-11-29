@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle, ArrowRight, Zap, ShieldCheck, BarChart3, Users, QrCode, Smartphone, MessageCircle, Sparkles } from 'lucide-react'
+import { CheckCircle, ArrowRight, Zap, ShieldCheck, BarChart3, Users, QrCode, Smartphone, MessageCircle, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -68,6 +68,17 @@ export default function PricingPage() {
   const [checkoutRestaurant, setCheckoutRestaurant] = useState(null)
   const [hasActiveSession, setHasActiveSession] = useState(false)
   const [intendedPlanName, setIntendedPlanName] = useState('')
+  const sliderRef = useRef(null)
+
+  const scrollSlider = (direction) => {
+    if (!sliderRef.current) return
+    const container = sliderRef.current
+    const step = Math.max(320, Math.round(container.clientWidth * 0.72))
+    container.scrollBy({
+      left: direction === 'next' ? step : -step,
+      behavior: 'smooth',
+    })
+  }
 
   useEffect(() => {
      const initSessionState = async () => {
@@ -428,64 +439,47 @@ export default function PricingPage() {
             ))
           }
 
-          return (
-            <div className="space-y-8">
-              {/* Spotlight Welcome Offer Banner (Quarterly Tab) */}
-              {welcomePlan && (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="rounded-3xl border-2 border-indigo-500/80 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 p-6 sm:p-7 shadow-lg shadow-indigo-500/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
-                >
-                  <div className="space-y-2 max-w-xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs">
-                        <Sparkles className="w-3 h-3" />
-                        One-Time Welcome Offer
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
-                        90 Days • Unlimited Tables
-                      </span>
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-                      {welcomePlan.name}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-                      {welcomePlan.desc}
-                    </p>
-                  </div>
+          const isSlider = visiblePlans.length > 3
 
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:gap-6 shrink-0">
-                    <div className="lg:text-right">
-                      <div className="flex items-baseline gap-1.5 lg:justify-end">
-                        <span className="text-3xl sm:text-4xl font-black text-slate-950 tracking-tight">
-                          ₹{Number(welcomePlan.price).toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-xs font-bold text-slate-500">/ 3 months</span>
-                      </div>
-                      <p className="text-xs font-bold text-emerald-600 mt-0.5">
-                        ₹{welcomePlan.monthlyEquivalent || Math.round(welcomePlan.price / 3)}/mo effective · 0% commission
-                      </p>
-                    </div>
-                    <Button
-                      className="h-12 px-6 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
-                      disabled={isProcessing}
-                      onClick={() => selectPlan(welcomePlan)}
+          return (
+            <div>
+              {isSlider && (
+                <div className="flex items-center justify-between mb-3 px-1">
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    3-Month Plans &bull; Includes One-Time Welcome Offer
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => scrollSlider('prev')}
+                      aria-label="Previous pricing plans"
+                      className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
                     >
-                      <span>{getShortCta(welcomePlan)}</span>
-                      <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
-                    </Button>
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollSlider('next')}
+                      aria-label="Next pricing plans"
+                      className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-900 flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* Clean 3-Column Tier Grid */}
-              <div className={cn(
-                "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-2",
-                gridPlans.length >= 3 && "lg:grid-cols-3"
-              )}>
-                {gridPlans.map((p, idx) => (
+              {/* Vertical Plan Cards (3-column grid or 3-per-view slider) */}
+              <div
+                ref={isSlider ? sliderRef : undefined}
+                className={cn(
+                  isSlider
+                    ? "flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-1 items-stretch"
+                    : "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-4",
+                  !isSlider && visiblePlans.length >= 3 && "lg:grid-cols-3"
+                )}
+              >
+                {visiblePlans.map((p, idx) => (
                   <motion.div
                     key={p.id || p.name}
                     initial={{ opacity: 0, y: 18 }}
@@ -493,6 +487,7 @@ export default function PricingPage() {
                     transition={{ delay: idx * 0.06, duration: 0.35 }}
                     className={cn(
                       "p-6 sm:p-7 rounded-3xl transition-all duration-300 flex flex-col justify-between relative bg-white",
+                      isSlider && "snap-start shrink-0 w-[85vw] sm:w-[340px] lg:w-[calc((100%-3rem)/3)]",
                       p.popular
                         ? "border-2 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-1 ring-indigo-500/10"
                         : "border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-lg"
@@ -501,16 +496,23 @@ export default function PricingPage() {
                     {p.popular && (
                       <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-3.5 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
-                        Most Popular
+                        {p.isWelcomePlan ? 'One-Time Welcome Plan' : 'Most Popular'}
                       </span>
                     )}
 
                     <div>
                       <div className="mb-5">
-                        <h3 className={cn(
-                          "text-sm font-black uppercase tracking-wider mb-2",
-                          p.popular ? "text-indigo-600" : "text-slate-500"
-                        )}>{p.name}</h3>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <h3 className={cn(
+                            "text-sm font-black uppercase tracking-wider",
+                            p.popular ? "text-indigo-600" : "text-slate-500"
+                          )}>{p.name}</h3>
+                          {p.isWelcomePlan && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                              1x Only
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-baseline gap-1.5">
                           <span className="text-4xl font-black tracking-tight text-slate-950">
                             ₹{Number(p.price).toLocaleString('en-IN')}
