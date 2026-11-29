@@ -212,6 +212,23 @@ const defaultPlans = [
 
 const faqs = [
   {
+    q: "How many tables and QR codes are included?",
+    a: "Basic includes up to 10 tables, Pro includes up to 30 tables, and Premium includes unlimited tables and QR codes."
+  },
+  {
+    q: "How many menu items can I add?",
+    a: "Basic includes up to 150 menu items, Pro includes up to 500 menu items, and Premium includes unlimited menu items."
+  },
+  {
+    q: "Which billing durations are available?",
+    a: "Choose monthly, quarterly (90 days), or annual (365 days) billing. The total price for the selected plan and duration is shown before checkout."
+  },
+  {
+    q: "Does Servora charge commission on direct orders?",
+    a: "Servora's QR ordering flow is designed for direct restaurant orders and payments. Any third-party payment-provider charges, if applicable, are separate from the subscription."
+  }
+]
+  {
     q: "How many tables and QR codes can I generate?",
     a: "You get completely UNLIMITED tables and QR codes! Generate as many table standees, counter QRs, and takeaway QR codes as your restaurant needs without extra charges."
   },
