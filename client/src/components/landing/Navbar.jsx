@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { QrCode, LayoutGrid, LayoutDashboard, Menu, X } from 'lucide-react'
-import { getCachedSession } from '@/lib/supabase'
+import { QrCode, LayoutGrid, LayoutDashboard, Menu, X, LogOut } from 'lucide-react'
+import { supabase, getCachedSession } from '@/lib/supabase'
 
 const navLinks = [
   { label: 'Live Demo', href: '/console/demo-merchant', isRoute: true },
@@ -14,6 +14,7 @@ const navLinks = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [hasActiveRestaurant, setHasActiveRestaurant] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -22,14 +23,39 @@ export default function Navbar() {
     const checkAuth = async () => {
       try {
         const { data: { session } } = await getCachedSession()
-        if (active) setIsAuthenticated(!!session)
+        if (!active) return
+        setIsAuthenticated(!!session)
+        if (session?.user?.id) {
+          const { data: rest } = await supabase
+            .from('restaurants')
+            .select('status, subscription_status')
+            .eq('owner_id', session.user.id)
+            .maybeSingle()
+          if (active && rest) {
+            const status = String(rest.status || '').toLowerCase()
+            const subStatus = String(rest.subscription_status || '').toLowerCase()
+            setHasActiveRestaurant(
+              status === 'active' || status === 'approved' || subStatus === 'active'
+            )
+          }
+        } else {
+          setHasActiveRestaurant(false)
+        }
       } catch {
         // Ignore auth check errors on public landing
       }
     }
     checkAuth()
     return () => { active = false }
-  }, [])
+  }, [location.pathname])
+
+  const handleSignOut = async () => {
+    setMobileOpen(false)
+    await supabase.auth.signOut()
+    setIsAuthenticated(false)
+    setHasActiveRestaurant(false)
+    navigate('/login')
+  }
 
   const handleNavClick = (e, link) => {
     e.preventDefault()
@@ -91,15 +117,35 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-3 shrink-0">
-          {isAuthenticated ? (
+          {isAuthenticated && hasActiveRestaurant ? (
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className="px-5 py-2.5 rounded-full text-sm font-semibold bg-navy-900 text-white hover:bg-navy-800 transition-all shadow-navy flex items-center gap-2"
+              className="px-5 py-2.5 rounded-full text-sm font-semibold bg-navy-900 text-white hover:bg-navy-800 transition-all shadow-navy flex items-center gap-2 cursor-pointer"
             >
               <LayoutDashboard className="w-4 h-4 text-brand-200" />
               <span>Go to Dashboard</span>
             </button>
+          ) : isAuthenticated ? (
+            <div className="flex items-center gap-2.5">
+              {location.pathname !== '/pricing' && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/pricing')}
+                  className="px-4 py-2 rounded-full text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 transition-colors cursor-pointer"
+                >
+                  Complete Setup
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-4 py-2 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           ) : (
             <>
               <button
@@ -149,7 +195,7 @@ export default function Navbar() {
             ))}
           </div>
           <div className="pt-3 border-t border-slate-200 flex flex-col gap-2">
-            {isAuthenticated ? (
+            {isAuthenticated && hasActiveRestaurant ? (
               <button
                 type="button"
                 onClick={() => {
@@ -161,6 +207,29 @@ export default function Navbar() {
                 <LayoutDashboard className="w-4 h-4 text-brand-200" />
                 <span>Go to Dashboard</span>
               </button>
+            ) : isAuthenticated ? (
+              <>
+                {location.pathname !== '/pricing' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      navigate('/pricing')
+                    }}
+                    className="w-full py-2.5 rounded-full bg-brand-600 text-white text-sm font-semibold"
+                  >
+                    Complete Setup
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full py-2.5 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </>
             ) : (
               <>
                 <button
