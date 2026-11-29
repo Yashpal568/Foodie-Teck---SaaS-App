@@ -6,6 +6,7 @@
  * - payment_verifications
  */
 import { supabase } from './supabase'
+import { verifyAdminSession } from './adminAuth'
 import { sendPurchaseSummaryEmail } from '@/services/email.service'
 
 export const getAdminPlatformData = async () => {
@@ -346,5 +347,189 @@ export const approveMerchantPayment = async (item) => {
     window.dispatchEvent(new Event('platformConfigUpdated'))
   } catch (e) {
     console.error('approveMerchantPayment error:', e)
+  }
+}
+
+
+const inferMimeFromUrl = (url = '') => {
+  const clean = String(url).split('?')[0].toLowerCase()
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.avif')) return 'image/avif'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  if (clean.startsWith('data:image/')) {
+    const match = clean.match(/^data:(image\/[a-z0-9.+-]+);/)
+    return match ? match[1] : 'image/png'
+  }
+  return 'image/*'
+}
+
+const extractStorageInfo = (url = '', fallbackFolder = 'servora_uploads') => {
+  if (!url || typeof url !== 'string') {
+    return { filename: 'Unavailable', storagePath: 'N/A', isValidUrl: false }
+  }
+  if (url.startsWith('data:image/')) {
+    return { filename: 'inline-image-asset', storagePath: `${fallbackFolder}/inline`, isValidUrl: true }
+  }
+  try {
+    const parsed = new URL(url)
+    if (!['https:', 'http:'].includes(parsed.protocol)) {
+      return { filename: 'Unsupported URL', storagePath: 'N/A', isValidUrl: false }
+    }
+    const parts = parsed.pathname.split('/').filter(Boolean)
+    const filename = parts[parts.length - 1] || 'asset'
+    const uploadIdx = parts.indexOf('upload')
+    const pathParts = uploadIdx >= 0 ? parts.slice(uploadIdx + 1).filter((p) => !/^v\d+$/.test(p)) : parts
+    return {
+      filename: decodeURIComponent(filename),
+      storagePath: pathParts.join('/') || fallbackFolder,
+      isValidUrl: true,
+    }
+  } catch {
+    return { filename: 'Invalid URL', storagePath: 'N/A', isValidUrl: false }
+  }
+}
+
+export const computeRestaurantOnboarding = (restaurant, subscriptions = []) => {
+  const hasPhone = Boolean(restaurant?.phone && String(restaurant.phone).trim() && restaurant.phone !== '+91 98765 43210')
+  const hasAddress = Boolean(restaurant?.address && String(restaurant.address).trim() && restaurant.address !== 'Main Square Mall, Floor 2')
+  const hasLogo = Boolean(restaurant?.logo_url && String(restaurant.logo_url).trim())
+  const hasPlan = Array.isArray(subscriptions) && subscriptions.length > 0
+
+  const steps = [
+    { key: 'account', label: 'Create Account', isComplete: Boolean(restaurant?.id) },
+    { key: 'plan', label: 'Select / Purchase Plan', isComplete: hasPlan },
+    { key: 'phone', label: 'Add Phone Number', isComplete: hasPhone },
+    { key: 'address', label: 'Set Location Address', isComplete: hasAddress },
+    { key: 'logo', label: 'Upload Restaurant Logo', isComplete: hasLogo },
+  ]
+
+  const completedCount = steps.filter((s) => s.isComplete).length
+  const pct = Math.round((completedCount / steps.length) * 100)
+  const missingSteps = steps.filter((s) => !s.isComplete).map((s) => s.label)
+
+  return { steps, completedCount, totalSteps: steps.length, pct, missingSteps }
+}
+
+/**
+ * Authorized Super Admin loader for a single restaurant's complete profile,
+ * legal/GST metadata, onboarding progress, subscription/verification history,
+ * and all uploaded assets across Cloudinary/DB tables.
+ */
+export const getAdminRestaurantDetails = async (restaurantId) => {
+  const sessionCheck = await verifyAdminSession()
+  if (!sessionCheck.authenticated) {
+    throw new Error('Unauthorized: Platform Admin authentication is required.')
+  }
+
+  if (!restaurantId) {
+    throw new Error('Missing restaurantId.')
+  }
+
+  const { data: restaurant, error: restErr } = await supabase
+    .from('restaurants')
+    .select('*')
+    .eq('id', restaurantId)
+    .maybeSingle()
+
+  if (restErr) throw restErr
+  if (!restaurant) throw new Error('Restaurant record not found.')
+
+  const [gstRes, subsRes, verifsRes, menuRes, qrRes] = await Promise.all([
+    supabase.from('gst_settings').select('*').eq('restaurant_id', restaurantId).maybeSingle(),
+    supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('payment_verifications')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('menu_items')
+      .select('id, name, category, photo_url, image_url, created_at')
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false }),
+    supabase.from('qr_codes').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId),
+  ])
+
+  const gstSettings = gstRes?.data || null
+  const subscriptions = subsRes?.data || []
+  const verifications = verifsRes?.data || []
+  const menuItems = menuRes?.data || []
+  const qrCount = qrRes?.count || 0
+
+  const uploadedAssets = []
+  const seenAssetKeys = new Set()
+  const pushAsset = ({ category, label, url, uploadedAt, folder, status = 'Active' }) => {
+    if (!url || typeof url !== 'string' || !url.trim()) return
+    const trimmedUrl = url.trim()
+    const dedupeKey = `${category}:${trimmedUrl}`
+    if (seenAssetKeys.has(dedupeKey)) return
+    seenAssetKeys.add(dedupeKey)
+
+    const { filename, storagePath, isValidUrl } = extractStorageInfo(trimmedUrl, folder)
+    uploadedAssets.push({
+      id: `${category}-${uploadedAssets.length + 1}`,
+      restaurantId: restaurant.id,
+      ownerId: restaurant.owner_id || null,
+      category,
+      label,
+      originalFilename: filename,
+      mimeType: inferMimeFromUrl(trimmedUrl),
+      fileType: 'Image',
+      storagePath,
+      url: isValidUrl ? trimmedUrl : '',
+      isValidUrl,
+      uploadedAt: uploadedAt || restaurant.created_at || null,
+      verificationStatus: status,
+    })
+  }
+
+  pushAsset({
+    category: 'Logo',
+    label: `${restaurant.business_name || 'Restaurant'} Logo`,
+    url: restaurant.logo_url,
+    uploadedAt: restaurant.updated_at || restaurant.created_at,
+    folder: 'servora_logos',
+    status: restaurant.status || 'Active',
+  })
+
+  pushAsset({
+    category: 'Cover Banner',
+    label: `${restaurant.business_name || 'Restaurant'} Cover Banner`,
+    url: restaurant.cover_url,
+    uploadedAt: restaurant.updated_at || restaurant.created_at,
+    folder: 'servora_covers',
+    status: restaurant.status || 'Active',
+  })
+
+  menuItems.forEach((item) => {
+    const imgUrl = item.photo_url || item.image_url
+    if (imgUrl) {
+      pushAsset({
+        category: 'Menu Item',
+        label: item.name || 'Dish Photo',
+        url: imgUrl,
+        uploadedAt: item.created_at,
+        folder: 'servora_menu',
+        status: 'Active',
+      })
+    }
+  })
+
+  const onboarding = computeRestaurantOnboarding(restaurant, subscriptions)
+
+  return {
+    restaurant,
+    gstSettings,
+    subscriptions,
+    verifications,
+    menuItemsCount: menuItems.length,
+    qrCount,
+    uploadedAssets,
+    onboarding,
   }
 }

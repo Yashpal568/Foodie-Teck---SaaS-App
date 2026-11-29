@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase, ensureAdminSession } from '@/lib/adminSupabase'
 import { getAdminPlatformData, approveMerchantPayment } from '@/lib/adminDataService'
+import AdminRestaurantDetailsSheet from '@/components/admin/AdminRestaurantDetailsSheet'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   DownloadCloud, 
@@ -62,6 +63,8 @@ export default function AdminVerificationsPage() {
   const [customRejectReason, setCustomRejectReason] = useState('')
   const [copiedUtr, setCopiedUtr] = useState('')
   const [extensionDays, setExtensionDays] = useState(30)
+  const [detailsRestaurantId, setDetailsRestaurantId] = useState(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   // Fetch Verification Data
   const fetchData = async () => {
@@ -943,6 +946,17 @@ export default function AdminVerificationsPage() {
                   </p>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailsRestaurantId(inspectingItem.restaurantId)
+                    setDetailsOpen(true)
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/80 text-indigo-700 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  View Full Profile &amp; Files
+                </button>
+
                 {/* License Duration Selector */}
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-700">Grant License Duration</label>
@@ -1094,6 +1108,11 @@ export default function AdminVerificationsPage() {
         )}
       </AnimatePresence>
 
+      <AdminRestaurantDetailsSheet
+        restaurantId={detailsRestaurantId}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+      />
     </div>
   )
 }

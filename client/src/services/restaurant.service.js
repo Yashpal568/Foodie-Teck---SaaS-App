@@ -79,7 +79,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
 
   if (rawLogo && (isBase64Image(rawLogo) || rawLogo.length > 500)) {
     try {
-      const cdnUrl = await uploadToCloudinary(rawLogo, 'servora_logos')
+      const cdnUrl = await uploadToCloudinary(rawLogo, 'servora_logos', uuid)
       if (cdnUrl) logo = cdnUrl
     } catch (e) {
       console.warn('Cloudinary logo upload notice:', e)
@@ -88,7 +88,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
 
   if (rawCover && (isBase64Image(rawCover) || rawCover.length > 500)) {
     try {
-      const cdnUrl = await uploadToCloudinary(rawCover, 'servora_covers')
+      const cdnUrl = await uploadToCloudinary(rawCover, 'servora_covers', uuid)
       if (cdnUrl) cover = cdnUrl
     } catch (e) {
       console.warn('Cloudinary cover upload notice:', e)
