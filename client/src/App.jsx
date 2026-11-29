@@ -108,10 +108,12 @@ function App() {
         <MaintenanceGuard>
           <Suspense fallback={<PageLoader />}>
           <Routes>
+            {/* Landing Page (Uses dedicated modular Navbar & Footer) */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/home" element={<LandingPage />} />
+
             {/* Marketing Routes */}
             <Route element={<MarketingLayout />}>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/home" element={<LandingPage />} />
               <Route path="/pricing" element={<PricingPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
