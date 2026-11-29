@@ -225,14 +225,37 @@ export default function RegisterPage() {
 
 
   return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row overflow-hidden font-sans">
+    <div className="min-h-screen bg-slate-950 lg:bg-white flex flex-col lg:flex-row overflow-x-hidden font-sans">
       <Helmet>
         <title>Sign Up | Servora</title>
         <meta name="description" content="Create your Servora account and transform your restaurant operations with digital menus and KDS." />
       </Helmet>
 
-      {/* ─── Left Column: Visuals ─────────────────────────────────── */}
-      <div className="hidden lg:flex lg:w-1/2 bg-slate-950 relative p-20 flex-col justify-between overflow-hidden">
+      {/* ─── Mobile & Tablet Top Brand Banner (<lg) ──────────────── */}
+      <div className="lg:hidden bg-slate-950 text-white px-5 sm:px-8 pt-6 pb-10 relative overflow-hidden shrink-0">
+        <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-600 rounded-full blur-3xl opacity-25 pointer-events-none" />
+        <div className="relative z-10 max-w-lg mx-auto space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <Link to="/">
+              <Logo showText={true} iconSize={32} className="text-white" />
+            </Link>
+            <Badge className="bg-blue-500 text-white border-none px-3 py-1 font-black uppercase tracking-widest text-[10px]">
+              Step {step} of 2
+            </Badge>
+          </div>
+          <div className="space-y-1.5 pt-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+              Build your digital <span className="text-blue-400">Empire.</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 font-medium leading-relaxed">
+              Launch contactless QR menus, live Kitchen Display System (KDS), and 0%-commission direct ordering.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── Left Column: Visuals (Desktop >=lg) ─────────────────── */}
+      <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 bg-slate-950 relative p-10 xl:p-16 2xl:p-20 flex-col justify-between overflow-hidden">
          <div className="absolute top-0 right-0 w-full h-full">
             <div className="absolute top-[-10%] right-[-10%] w-[80%] h-[80%] bg-blue-600 rounded-full blur-[150px] opacity-20" />
             <div className="absolute bottom-[-10%] left-[-10%] w-[60%] h-[60%] bg-indigo-600 rounded-full blur-[150px] opacity-10" />
@@ -244,32 +267,32 @@ export default function RegisterPage() {
             </Link>
          </div>
 
-         <div className="relative z-10 space-y-12 mb-20">
-            <div className="space-y-6">
+         <div className="relative z-10 space-y-10 xl:space-y-12 my-auto py-8">
+            <div className="space-y-5">
                <Badge className="bg-blue-500 text-white border-none px-4 py-1.5 font-black uppercase tracking-widest text-[10px]">Merchant Protocol v2.4</Badge>
-               <h1 className="text-5xl font-black text-white tracking-tightest leading-[1.1]">
+               <h1 className="text-4xl xl:text-5xl font-black text-white tracking-tightest leading-[1.1]">
                   Build your <br/> digital <span className="text-blue-500">Empire.</span>
                </h1>
-               <p className="text-xl text-slate-400 font-medium max-w-md leading-relaxed tracking-tighter">
+               <p className="text-base xl:text-xl text-slate-400 font-medium max-w-md leading-relaxed tracking-tighter">
                   Join 2,400+ world-class dining establishments optimizing their floor with Servora's neural engine.
                </p>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4 xl:space-y-6">
                {[
                   { icon: CheckCircle, text: 'Real-time kitchen synchronization' },
                   { icon: CheckCircle, text: 'Neural menu optimization' },
                   { icon: CheckCircle, text: 'Architect-grade analytics' }
                ].map((item, i) => (
                   <div key={i} className="flex items-center gap-4 text-white/80">
-                     <item.icon className="w-6 h-6 text-blue-500" />
-                     <span className="font-bold tracking-tight text-lg">{item.text}</span>
+                     <item.icon className="w-5 h-5 xl:w-6 xl:h-6 text-blue-500 shrink-0" />
+                     <span className="font-bold tracking-tight text-base xl:text-lg">{item.text}</span>
                   </div>
                ))}
             </div>
          </div>
 
-         <div className="relative z-10 pt-12 border-t border-white/10 flex items-center justify-between">
+         <div className="relative z-10 pt-8 xl:pt-12 border-t border-white/10 flex items-center justify-between gap-4">
             <div className="flex -space-x-3">
                {[1,2,3,4].map(i => (
                   <div key={i} className="w-10 h-10 rounded-full border-2 border-slate-950 bg-slate-800" />
@@ -370,21 +393,15 @@ export default function RegisterPage() {
          )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-8 lg:p-24 bg-white relative">
-         <div className="lg:hidden absolute top-8 left-8 z-50">
-            <Link to="/">
-               <Logo showText={true} iconSize={32} />
-            </Link>
-         </div>
-
+      <div className="flex-1 flex flex-col items-center justify-start sm:justify-center px-5 py-7 sm:px-10 sm:py-12 lg:p-12 xl:p-20 bg-white rounded-t-3xl lg:rounded-none -mt-4 lg:mt-0 relative z-10">
          <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md space-y-10"
+            className="w-full max-w-md sm:max-w-lg lg:max-w-md space-y-7 sm:space-y-8"
          >
-            <div className="space-y-2">
-               <h2 className="text-4xl font-black text-slate-950 tracking-tightest">Initialize Merchant.</h2>
-               <p className="text-slate-500 font-medium">
+            <div className="space-y-1.5">
+               <h2 className="text-3xl sm:text-4xl font-black text-slate-950 tracking-tightest">Initialize Merchant.</h2>
+               <p className="text-sm sm:text-base text-slate-500 font-medium">
                   {confirmationEmail
                     ? 'Email Verification Required'
                     : `Step ${step} of 2: Create your restaurant environment`}
@@ -420,18 +437,18 @@ export default function RegisterPage() {
                </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
                {step === 1 ? (
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-5">
                      <div className="space-y-2">
                         <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Business Name</label>
                         <div className="relative group">
-                           <Building2 className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                           <Building2 className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                            <Input 
                               required
                               value={formData.businessName}
                               onChange={(e) => setFormData({...formData, businessName: e.target.value})}
-                              className="h-16 pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
+                              className="h-13 sm:h-14 pl-12 sm:pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
                               placeholder="e.g. Nocturne Bistro & Grill" 
                            />
                         </div>
@@ -440,13 +457,13 @@ export default function RegisterPage() {
                      <div className="space-y-2">
                         <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Email Address</label>
                         <div className="relative group">
-                           <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                           <Mail className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                            <Input 
                               required
                               type="email"
                               value={formData.email}
                               onChange={(e) => setFormData({...formData, email: e.target.value})}
-                              className="h-16 pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
+                              className="h-13 sm:h-14 pl-12 sm:pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
                               placeholder="owner@restaurant.com" 
                            />
                         </div>
@@ -455,24 +472,24 @@ export default function RegisterPage() {
                      <Button 
                         type="button"
                         onClick={handleNextStep}
-                        className="w-full h-16 rounded-2xl bg-slate-950 text-white font-black uppercase tracking-widest text-sm shadow-xl active:scale-95 transition-all flex items-center justify-center gap-3 group"
+                        className="w-full h-13 sm:h-14 rounded-2xl bg-slate-950 text-white font-black uppercase tracking-widest text-sm shadow-xl active:scale-95 transition-all flex items-center justify-center gap-3 group cursor-pointer"
                      >
                         Next Configuration
                         <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                      </Button>
                   </div>
                ) : (
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-5">
                      <div className="space-y-2">
                         <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Secure Password</label>
                         <div className="relative group">
-                           <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                           <Lock className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                            <Input 
                               required
                               type="password"
                               value={formData.password}
                               onChange={(e) => setFormData({...formData, password: e.target.value})}
-                              className="h-16 pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
+                              className="h-13 sm:h-14 pl-12 sm:pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
                               placeholder="••••••••••••" 
                            />
                         </div>
@@ -498,13 +515,13 @@ export default function RegisterPage() {
                         )}
                      </div>
 
-                     <div className="grid grid-cols-2 gap-4">
+                     <div className="grid grid-cols-2 gap-3 sm:gap-4">
                         {RESTAURANT_TYPES.map(type => (
                            <button
                               key={type}
                               type="button"
                               onClick={() => setFormData({...formData, restaurantType: type})}
-                              className={`p-5 rounded-2xl border-2 transition-all text-left space-y-2 ${
+                              className={`p-4 sm:p-5 rounded-2xl border-2 transition-all text-left space-y-2 cursor-pointer ${
                                  formData.restaurantType === type 
                                  ? 'border-blue-600 bg-blue-50/50 shadow-inner' 
                                  : 'border-slate-100 bg-slate-50 hover:border-slate-200'
@@ -518,19 +535,19 @@ export default function RegisterPage() {
                         ))}
                      </div>
 
-                     <div className="flex gap-4">
+                     <div className="flex gap-3 sm:gap-4">
                         <Button 
                            type="button"
                            variant="outline"
                            onClick={() => setStep(1)}
-                           className="flex-1 h-16 rounded-2xl border-slate-200 font-black uppercase tracking-widest text-xs"
+                           className="flex-1 h-13 sm:h-14 rounded-2xl border-slate-200 font-black uppercase tracking-widest text-xs cursor-pointer"
                         >
                            Back
                         </Button>
                         <Button 
                            type="submit"
                            disabled={isInitializing}
-                           className="flex-2 h-16 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                           className="flex-2 h-13 sm:h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest text-xs sm:text-sm shadow-xl shadow-blue-600/20 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
                            {isInitializing ? 'Processing...' : 'Initialize System'}
                         </Button>
@@ -541,11 +558,11 @@ export default function RegisterPage() {
             </>
             )}
 
-            <div className="pt-10 border-t border-slate-100 text-center space-y-4">
+            <div className="pt-6 sm:pt-8 border-t border-slate-100 text-center space-y-3">
                <p className="text-slate-500 font-bold text-sm tracking-tight">
                   Already managing with Servora? <Link to="/login" className="text-blue-600 hover:underline">Sign In</Link>
                </p>
-               <p className="text-[10px] text-slate-400 font-bold leading-relaxed px-10">
+               <p className="text-[10px] text-slate-400 font-bold leading-relaxed px-2 sm:px-6">
                   By initializing system, you agree to our <span className="underline">Terms of Service</span> and acknowledge <span className="underline">Neural Data Processing Protocols</span>.
                </p>
             </div>
