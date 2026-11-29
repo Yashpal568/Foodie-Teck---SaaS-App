@@ -88,7 +88,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
     { key: 'address', label: 'Set Location Address', isComplete: hasAddress, icon: MapPin, tab: 'settings' },
     { key: 'logo', label: 'Upload Restaurant Logo', isComplete: hasLogo, icon: ImageIcon, tab: 'settings' },
     { key: 'menu', label: 'Add Menu Items', isComplete: hasMenu, icon: UtensilsCrossed, tab: 'menu' },
-    { key: 'qr', label: 'Generate Table QRs', isComplete: hasQrs, icon: QrCode, tab: 'qr' },
+    { key: 'qr', label: 'Generate Table QRs', isComplete: hasQrs, icon: QrCode, tab: 'qr-codes' },
   ];
 
   const completedSteps = steps.filter((s) => s.isComplete).length;
@@ -221,7 +221,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => goTo('qr')}
+                onClick={() => goTo('qr-codes')}
                 className="min-h-[42px] px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap"
               >
                 Print QRs
