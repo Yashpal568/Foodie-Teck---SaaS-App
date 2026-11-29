@@ -222,7 +222,7 @@ export default function UPIPaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[440px] max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-6 bg-white text-slate-950 border-slate-200/80 shadow-2xl font-sans z-[100]">
+      <DialogContent overlayClassName="z-[110]" className="w-[calc(100vw-1.5rem)] sm:max-w-[440px] max-h-[86vh] overflow-y-auto rounded-3xl p-5 sm:p-6 bg-white text-slate-950 border-slate-200/80 shadow-2xl font-sans z-[120]">
         
         <DialogHeader className="space-y-1 text-left">
            <div className="flex items-center justify-between gap-2">
@@ -276,13 +276,13 @@ export default function UPIPaymentModal({
                        <img 
                          src={generatedQR} 
                          alt="Dynamic UPI Payment QR Code" 
-                         className="w-36 h-36 sm:w-40 sm:h-40 object-contain rounded-xl"
+                         className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-xl"
                        />
                     ) : (
                        <img 
                          src="/upi_qr.png" 
                          alt="UPI Payment QR Code" 
-                         className="w-36 h-36 sm:w-40 sm:h-40 object-contain rounded-xl"
+                         className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-xl"
                          onError={(e) => {
                             const target = e.currentTarget;
                             if (target && target.src.endsWith('.png')) {
