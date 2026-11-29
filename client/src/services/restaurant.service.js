@@ -1,5 +1,6 @@
 import { supabase, getCachedSession } from '../lib/supabase'
 import { uploadToCloudinaryWithMeta, isBase64Image } from './cloudinary.service'
+import { uploadPrivateDocument, PRIVATE_BUCKETS, parsePrivateStorageRef } from './privateStorage.service'
 import { recordRestaurantUpload, markRestaurantUploadDeleted } from './uploadMetadata.service'
 import { assertMerchantOperational } from '../lib/merchantAuth'
 
@@ -130,26 +131,25 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
     await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'Cover Banner' })
   }
 
-  if (rawFssaiDoc && (isBase64Image(rawFssaiDoc) || rawFssaiDoc instanceof File || rawFssaiDoc instanceof Blob || String(rawFssaiDoc).length > 500)) {
-    try {
-      const meta = await uploadToCloudinaryWithMeta(rawFssaiDoc, 'servora_fssai_docs', uuid, profileData.fssaiDocMeta || {})
-      if (meta?.secureUrl) {
-        fssaiDocUrl = meta.secureUrl
-        await recordRestaurantUpload({
-          restaurantId: uuid,
-          category: 'FSSAI Document',
-          fileUrl: meta.secureUrl,
-          storagePath: meta.storagePath,
-          publicId: meta.publicId,
-          originalFilename: meta.originalFilename,
-          mimeType: meta.mimeType,
-          fileSize: meta.fileSize,
-          storageProvider: meta.storageProvider,
-          replaceExistingActive: true,
-        })
-      }
-    } catch (e) {
-      console.warn('Cloudinary FSSAI document upload notice:', e)
+  const isNewFssaiUpload = Boolean(
+    rawFssaiDoc &&
+    !parsePrivateStorageRef(rawFssaiDoc) &&
+    (rawFssaiDoc instanceof File || rawFssaiDoc instanceof Blob || String(rawFssaiDoc).startsWith('data:'))
+  )
+
+  if (isNewFssaiUpload) {
+    const meta = await uploadPrivateDocument({
+      fileOrBase64: rawFssaiDoc,
+      bucket: PRIVATE_BUCKETS.LEGAL,
+      restaurantId: uuid,
+      category: 'FSSAI Document',
+      originalFilename: profileData.fssaiDocMeta?.originalFilename || '',
+      mimeType: profileData.fssaiDocMeta?.mimeType || '',
+      fileSize: profileData.fssaiDocMeta?.fileSize || 0,
+      replaceExistingActive: true,
+    })
+    if (meta?.storageRef) {
+      fssaiDocUrl = meta.storageRef
     }
   } else if (rawFssaiDoc === '') {
     await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'FSSAI Document' })

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   User,
   Store,
@@ -19,6 +19,8 @@ import {
   QrCode,
   Loader2,
   ExternalLink,
+  Lock,
+  RefreshCw,
 } from 'lucide-react'
 import {
   Sheet,
@@ -31,6 +33,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { getAdminRestaurantDetails } from '@/lib/adminDataService'
+import { createPrivateSignedUrl, parsePrivateStorageRef } from '@/services/privateStorage.service'
 import { toast } from 'sonner'
 
 const ASSET_FILTERS = ['All', 'Logo', 'Cover Banner', 'Menu Item', 'FSSAI Document', 'Payment Proof']
@@ -68,6 +71,8 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
   const [details, setDetails] = useState(null)
   const [assetFilter, setAssetFilter] = useState('All')
   const [previewAsset, setPreviewAsset] = useState(null)
+  const [resolvingAssetId, setResolvingAssetId] = useState(null)
+  const signedUrlCacheRef = useRef(new Map())
 
   useEffect(() => {
     let active = true
@@ -93,13 +98,55 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
     }
   }, [restaurantId, open])
 
-  const handleDownloadAsset = async (asset) => {
-    if (!asset?.url || !asset?.isValidUrl) {
+  const resolveAssetUrl = async (asset, { forceRefresh = false } = {}) => {
+    if (!asset?.isValidUrl) {
+      throw new Error('File URL is unavailable or invalid.')
+    }
+    if (!asset.isPrivateStorage) {
+      return asset.url
+    }
+
+    const cacheKey = asset.storageRef || `${asset.storageBucket}/${asset.storagePath}`
+    const cached = signedUrlCacheRef.current.get(cacheKey)
+    if (!forceRefresh && cached && Date.now() < cached.expiresAt - 5000) {
+      return cached.signedUrl
+    }
+
+    const { signedUrl, expiresAt } = await createPrivateSignedUrl({
+      bucket: asset.storageBucket,
+      storagePath: asset.storagePath,
+      storageRef: asset.storageRef,
+      requireAdmin: true,
+    })
+    signedUrlCacheRef.current.set(cacheKey, { signedUrl, expiresAt })
+    return signedUrl
+  }
+
+  const handlePreviewAsset = async (asset, { forceRefresh = false } = {}) => {
+    if (!asset?.isValidUrl) {
       toast.error('File URL is unavailable or invalid.')
       return
     }
     try {
-      const response = await fetch(asset.url)
+      setResolvingAssetId(asset.id)
+      const resolvedUrl = await resolveAssetUrl(asset, { forceRefresh })
+      setPreviewAsset({ ...asset, resolvedUrl, refreshedOnce: forceRefresh })
+    } catch (err) {
+      toast.error(err?.message || 'Unable to generate secure preview link.')
+    } finally {
+      setResolvingAssetId(null)
+    }
+  }
+
+  const handleDownloadAsset = async (asset) => {
+    if (!asset?.isValidUrl) {
+      toast.error('File URL is unavailable or invalid.')
+      return
+    }
+    try {
+      setResolvingAssetId(asset.id)
+      const targetUrl = await resolveAssetUrl(asset)
+      const response = await fetch(targetUrl)
       if (!response.ok) throw new Error('Download failed')
       const blob = await response.blob()
       const objectUrl = URL.createObjectURL(blob)
@@ -110,8 +157,10 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
       link.click()
       link.remove()
       URL.revokeObjectURL(objectUrl)
-    } catch {
-      window.open(asset.url, '_blank', 'noopener,noreferrer')
+    } catch (err) {
+      toast.error(err?.message || 'Unable to download asset securely.')
+    } finally {
+      setResolvingAssetId(null)
     }
   }
 
@@ -353,7 +402,12 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                           className="rounded-2xl border border-slate-200/90 bg-white p-3 flex items-start gap-3 shadow-2xs"
                         >
                           <div className="w-14 h-14 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                            {asset.isValidUrl ? (
+                            {asset.isPrivateStorage ? (
+                              <div className="flex flex-col items-center justify-center text-amber-600">
+                                <Lock className="w-4 h-4" />
+                                <span className="text-[8px] font-black uppercase mt-0.5">Private</span>
+                              </div>
+                            ) : asset.isValidUrl ? (
                               <img
                                 src={asset.url}
                                 alt={asset.label}
@@ -394,11 +448,15 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                disabled={!asset.isValidUrl}
-                                onClick={() => setPreviewAsset(asset)}
+                                disabled={!asset.isValidUrl || resolvingAssetId === asset.id}
+                                onClick={() => handlePreviewAsset(asset)}
                                 className="h-7 px-2 rounded-lg text-[10px] font-bold cursor-pointer"
                               >
-                                <Eye className="w-3 h-3 mr-1" />
+                                {resolvingAssetId === asset.id ? (
+                                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                ) : (
+                                  <Eye className="w-3 h-3 mr-1" />
+                                )}
                                 Preview
                               </Button>
                               <Button
@@ -519,15 +577,38 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                               {v.rejection_reason ? ` • Reason: ${v.rejection_reason}` : ''}
                             </p>
                             {v.payment_proof_url && (
-                              <a
-                                href={v.payment_proof_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:underline mt-1"
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                View Attached Payment Proof
-                              </a>
+                              parsePrivateStorageRef(v.payment_proof_url) ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handlePreviewAsset({
+                                      id: `verif-proof-${v.id}`,
+                                      label: `UTR #${v.utr_number || 'N/A'} Proof`,
+                                      isValidUrl: true,
+                                      isPrivateStorage: true,
+                                      storageRef: v.payment_proof_url,
+                                      mimeType: 'image/jpeg',
+                                      originalFilename: `utr-${v.utr_number || v.id}.jpg`,
+                                      storagePath: parsePrivateStorageRef(v.payment_proof_url).storagePath,
+                                      storageBucket: parsePrivateStorageRef(v.payment_proof_url).bucket,
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:underline mt-1 cursor-pointer"
+                                >
+                                  <Lock className="w-3 h-3" />
+                                  Preview Private Payment Proof
+                                </button>
+                              ) : (
+                                <a
+                                  href={v.payment_proof_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:underline mt-1"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  View Attached Payment Proof
+                                </a>
+                              )
                             )}
                           </div>
                           <Badge
@@ -594,18 +675,43 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
               </button>
             </div>
             <div className="p-4 bg-slate-50 flex items-center justify-center max-h-[65vh] overflow-auto">
-              <img
-                src={previewAsset.url}
-                alt={previewAsset.label}
-                className="max-h-[55vh] w-auto rounded-xl object-contain"
-              />
+              {previewAsset.mimeType === 'application/pdf' ? (
+                <iframe
+                  src={previewAsset.resolvedUrl || previewAsset.url}
+                  title={previewAsset.label}
+                  className="w-full h-[55vh] rounded-xl border border-slate-200 bg-white"
+                />
+              ) : (
+                <img
+                  src={previewAsset.resolvedUrl || previewAsset.url}
+                  alt={previewAsset.label}
+                  className="max-h-[55vh] w-auto rounded-xl object-contain"
+                  onError={() => {
+                    if (previewAsset.isPrivateStorage && !previewAsset.refreshedOnce) {
+                      handlePreviewAsset(previewAsset, { forceRefresh: true })
+                    }
+                  }}
+                />
+              )}
             </div>
             <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              {previewAsset.isPrivateStorage && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePreviewAsset(previewAsset, { forceRefresh: true })}
+                  className="rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                  Refresh Signed URL
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => window.open(previewAsset.url, '_blank', 'noopener,noreferrer')}
+                onClick={() => window.open(previewAsset.resolvedUrl || previewAsset.url, '_blank', 'noopener,noreferrer')}
                 className="rounded-xl text-xs font-bold cursor-pointer"
               >
                 <ExternalLink className="w-3.5 h-3.5 mr-1.5" />

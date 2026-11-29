@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase, ensureAdminSession } from '@/lib/adminSupabase'
 import { getAdminPlatformData, approveMerchantPayment } from '@/lib/adminDataService'
 import AdminRestaurantDetailsSheet from '@/components/admin/AdminRestaurantDetailsSheet'
+import { createPrivateSignedUrl, parsePrivateStorageRef } from '@/services/privateStorage.service'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   DownloadCloud, 
@@ -65,6 +66,36 @@ export default function AdminVerificationsPage() {
   const [extensionDays, setExtensionDays] = useState(30)
   const [detailsRestaurantId, setDetailsRestaurantId] = useState(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [resolvedProofUrl, setResolvedProofUrl] = useState('')
+  const [proofLoading, setProofLoading] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const rawProof = inspectingItem?.paymentProofUrl || ''
+    if (!rawProof) {
+      setResolvedProofUrl('')
+      return
+    }
+    const parsed = parsePrivateStorageRef(rawProof)
+    if (!parsed) {
+      setResolvedProofUrl(rawProof)
+      return
+    }
+    setProofLoading(true)
+    createPrivateSignedUrl({ storageRef: rawProof, requireAdmin: true })
+      .then(({ signedUrl }) => {
+        if (active) setResolvedProofUrl(signedUrl)
+      })
+      .catch(() => {
+        if (active) setResolvedProofUrl('')
+      })
+      .finally(() => {
+        if (active) setProofLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [inspectingItem])
 
   // Fetch Verification Data
   const fetchData = async () => {
@@ -950,20 +981,52 @@ export default function AdminVerificationsPage() {
                   <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] uppercase font-bold text-slate-500">Attached Payment Screenshot</span>
-                      <a
-                        href={inspectingItem.paymentProofUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-semibold text-indigo-600 hover:underline"
-                      >
-                        Open Full Image
-                      </a>
+                      <div className="flex items-center gap-2">
+                        {parsePrivateStorageRef(inspectingItem.paymentProofUrl) && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setProofLoading(true)
+                              try {
+                                const { signedUrl } = await createPrivateSignedUrl({
+                                  storageRef: inspectingItem.paymentProofUrl,
+                                  requireAdmin: true,
+                                })
+                                setResolvedProofUrl(signedUrl)
+                              } finally {
+                                setProofLoading(false)
+                              }
+                            }}
+                            className="text-[11px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                          >
+                            Refresh Link
+                          </button>
+                        )}
+                        {resolvedProofUrl && (
+                          <a
+                            href={resolvedProofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                          >
+                            Open Full Image
+                          </a>
+                        )}
+                      </div>
                     </div>
-                    <img
-                      src={inspectingItem.paymentProofUrl}
-                      alt={`Payment proof for UTR ${inspectingItem.utr}`}
-                      className="w-full max-h-44 object-contain rounded-lg border border-slate-200 bg-white"
-                    />
+                    {proofLoading ? (
+                      <p className="text-[11px] text-slate-500 py-4 text-center">Generating short-lived signed URL...</p>
+                    ) : resolvedProofUrl ? (
+                      <img
+                        src={resolvedProofUrl}
+                        alt={`Payment proof for UTR ${inspectingItem.utr}`}
+                        className="w-full max-h-44 object-contain rounded-lg border border-slate-200 bg-white"
+                      />
+                    ) : (
+                      <p className="text-[11px] text-amber-700 py-3 text-center">
+                        Private proof link expired or unavailable. Click Refresh Link.
+                      </p>
+                    )}
                   </div>
                 )}
 

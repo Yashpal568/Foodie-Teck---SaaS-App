@@ -16,8 +16,8 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { triggerPushNotification } from '@/lib/pushNotifications'
 import { recordPendingPayment } from '@/lib/adminDataService'
-import { uploadToCloudinaryWithMeta, validateImageAsset } from '@/services/cloudinary.service'
-import { recordRestaurantUpload } from '@/services/uploadMetadata.service'
+import { validateImageAsset } from '@/services/cloudinary.service'
+import { uploadPrivateDocument, PRIVATE_BUCKETS } from '@/services/privateStorage.service'
 
 export default function UPIPaymentModal({ 
   open, 
@@ -133,29 +133,22 @@ export default function UPIPaymentModal({
           if (subInsertErr) throw subInsertErr
        }
 
-       // 2. Upload optional payment proof screenshot (never auto-approves payment)
+       // 2. Upload optional payment proof screenshot to private Supabase Storage (never auto-approves payment)
        let paymentProofUrl = ''
        if (proofFile) {
-          const uploadMeta = await uploadToCloudinaryWithMeta(proofFile, 'servora_payment_proofs', restaurantId, {
+          const uploadMeta = await uploadPrivateDocument({
+             fileOrBase64: proofFile,
+             bucket: PRIVATE_BUCKETS.PAYMENT_PROOF,
+             restaurantId,
+             category: 'Payment Proof',
              originalFilename: proofFile.name,
              mimeType: proofFile.type,
-             fileSize: proofFile.size
+             fileSize: proofFile.size,
+             relatedEntityId: cleanedUTR,
+             replaceExistingActive: false
           })
-          if (uploadMeta?.secureUrl) {
-             paymentProofUrl = uploadMeta.secureUrl
-             await recordRestaurantUpload({
-                restaurantId,
-                category: 'Payment Proof',
-                fileUrl: uploadMeta.secureUrl,
-                storagePath: uploadMeta.storagePath,
-                publicId: uploadMeta.publicId,
-                originalFilename: uploadMeta.originalFilename,
-                mimeType: uploadMeta.mimeType,
-                fileSize: uploadMeta.fileSize,
-                storageProvider: uploadMeta.storageProvider,
-                relatedEntityId: cleanedUTR,
-                replaceExistingActive: false
-             })
+          if (uploadMeta?.storageRef) {
+             paymentProofUrl = uploadMeta.storageRef
           }
        }
 

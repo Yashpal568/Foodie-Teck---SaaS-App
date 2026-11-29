@@ -328,6 +328,19 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
   const handleImageUpload = (e, type) => {
     const file = e.target.files[0]
     if (file) {
+      if (type === 'fssaiDoc') {
+        setProfileData(prev => ({
+          ...prev,
+          fssai_doc_url: file,
+          fssaiDocMeta: {
+            originalFilename: file.name,
+            mimeType: file.type || 'application/pdf',
+            fileSize: file.size || 0
+          }
+        }))
+        showToast('FSSAI Document attached for private upload. Click Save to deploy.', 'success')
+        return
+      }
       const reader = new FileReader()
       reader.onloadend = () => {
         const result = reader.result

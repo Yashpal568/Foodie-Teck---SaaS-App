@@ -8,6 +8,7 @@
 import { supabase } from './supabase'
 import { verifyAdminSession } from './adminAuth'
 import { sendPurchaseSummaryEmail } from '@/services/email.service'
+import { parsePrivateStorageRef } from '@/services/privateStorage.service'
 
 export const getAdminPlatformData = async () => {
   let dbRestaurants = []
@@ -364,6 +365,7 @@ export const approveMerchantPayment = async (item) => {
 
 const inferMimeFromUrl = (url = '') => {
   const clean = String(url).split('?')[0].toLowerCase()
+  if (clean.endsWith('.pdf')) return 'application/pdf'
   if (clean.endsWith('.png')) return 'image/png'
   if (clean.endsWith('.webp')) return 'image/webp'
   if (clean.endsWith('.avif')) return 'image/avif'
@@ -493,16 +495,27 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
   const seenAssetKeys = new Set()
 
   const normalizeSafeUrl = (rawUrl) => {
-    if (!rawUrl || typeof rawUrl !== 'string') return { url: '', isValidUrl: false }
+    if (!rawUrl || typeof rawUrl !== 'string') return { url: '', isValidUrl: false, isPrivateStorage: false, storageBucket: '', storagePath: '' }
     const trimmed = rawUrl.trim()
-    if (trimmed.startsWith('data:image/')) return { url: trimmed, isValidUrl: true }
+    const privateRef = parsePrivateStorageRef(trimmed)
+    if (privateRef) {
+      return {
+        url: '',
+        storageRef: trimmed,
+        isValidUrl: true,
+        isPrivateStorage: true,
+        storageBucket: privateRef.bucket,
+        storagePath: privateRef.storagePath,
+      }
+    }
+    if (trimmed.startsWith('data:image/')) return { url: trimmed, isValidUrl: true, isPrivateStorage: false, storageBucket: '', storagePath: '' }
     try {
       const parsed = new URL(trimmed)
-      if (['https:', 'http:'].includes(parsed.protocol)) return { url: trimmed, isValidUrl: true }
+      if (['https:', 'http:'].includes(parsed.protocol)) return { url: trimmed, isValidUrl: true, isPrivateStorage: false, storageBucket: '', storagePath: '' }
     } catch {
       // invalid URL
     }
-    return { url: '', isValidUrl: false }
+    return { url: '', isValidUrl: false, isPrivateStorage: false, storageBucket: '', storagePath: '' }
   }
 
   // 1. Authoritative upload metadata rows from restaurant_uploads
@@ -510,6 +523,7 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
     const safe = normalizeSafeUrl(row.file_url)
     const dedupeKey = `${row.category}:${String(row.file_url || '').trim()}`
     const visibility = row.visibility || VISIBILITY_BY_CATEGORY[row.category] || 'public_media'
+    const mimeType = row.mime_type || inferMimeFromUrl(row.file_url)
     const entry = {
       id: row.id || `${row.category}-${uploadHistory.length + 1}`,
       restaurantId: restaurant.id,
@@ -518,11 +532,14 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
       visibility,
       label: row.original_filename || row.category,
       originalFilename: row.original_filename || 'upload',
-      mimeType: row.mime_type || inferMimeFromUrl(row.file_url),
+      mimeType,
       fileSize: Number(row.file_size || 0),
-      fileType: 'Image',
-      storageProvider: row.storage_provider || 'cloudinary',
-      storagePath: row.storage_path || row.public_id || 'N/A',
+      fileType: mimeType === 'application/pdf' ? 'PDF' : 'Image',
+      storageProvider: row.storage_provider || (safe.isPrivateStorage ? 'supabase_storage' : 'cloudinary'),
+      storageBucket: row.storage_bucket || safe.storageBucket || '',
+      storagePath: row.storage_path || safe.storagePath || row.public_id || 'N/A',
+      storageRef: safe.storageRef || '',
+      isPrivateStorage: safe.isPrivateStorage,
       publicId: row.public_id || '',
       url: safe.url,
       isValidUrl: safe.isValidUrl,
@@ -545,7 +562,11 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
     if (seenAssetKeys.has(dedupeKey)) return
     seenAssetKeys.add(dedupeKey)
 
-    const { filename, storagePath, isValidUrl } = extractStorageInfo(trimmedUrl, folder)
+    const safe = normalizeSafeUrl(trimmedUrl)
+    const { filename, storagePath, isValidUrl } = safe.isPrivateStorage
+      ? { filename: safe.storagePath.split('/').pop() || category, storagePath: safe.storagePath, isValidUrl: true }
+      : extractStorageInfo(trimmedUrl, folder)
+    const mimeType = inferMimeFromUrl(trimmedUrl)
     const entry = {
       id: `${category}-${uploadedAssets.length + 1}`,
       restaurantId: restaurant.id,
@@ -554,13 +575,16 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
       visibility: VISIBILITY_BY_CATEGORY[category] || 'public_media',
       label,
       originalFilename: filename,
-      mimeType: inferMimeFromUrl(trimmedUrl),
+      mimeType,
       fileSize: 0,
-      fileType: 'Image',
-      storageProvider: 'cloudinary',
+      fileType: mimeType === 'application/pdf' ? 'PDF' : 'Image',
+      storageProvider: safe.isPrivateStorage ? 'supabase_storage' : 'cloudinary',
+      storageBucket: safe.storageBucket || '',
       storagePath,
+      storageRef: safe.storageRef || '',
+      isPrivateStorage: safe.isPrivateStorage,
       publicId: '',
-      url: isValidUrl ? trimmedUrl : '',
+      url: safe.isPrivateStorage ? '' : (isValidUrl ? trimmedUrl : ''),
       isValidUrl,
       uploadedAt: uploadedAt || restaurant.created_at || null,
       replacedAt: null,
