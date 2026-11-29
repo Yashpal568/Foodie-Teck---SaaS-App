@@ -171,15 +171,37 @@ export default function LoginPage() {
 
 
   return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row overflow-hidden font-sans">
+    <div className="min-h-screen bg-slate-950 lg:bg-white flex flex-col lg:flex-row overflow-x-hidden font-sans">
       <Helmet>
         <title>Login | Servora</title>
         <meta name="description" content="Sign in to your Servora dashboard to manage your restaurant, QR menus, and kitchen displays." />
       </Helmet>
 
-      {/* Decorative Background Elements */}
-      {/* ─── Left Column: Visuals ─────────────────────────────────── */}
-      <div className="hidden lg:flex lg:w-1/2 bg-slate-950 relative p-20 flex-col justify-between overflow-hidden">
+      {/* ─── Mobile & Tablet Top Brand Banner (<lg) ──────────────── */}
+      <div className="lg:hidden bg-slate-950 text-white px-5 sm:px-8 pt-6 pb-10 relative overflow-hidden shrink-0">
+        <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-600 rounded-full blur-3xl opacity-25 pointer-events-none" />
+        <div className="relative z-10 max-w-lg mx-auto space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <Link to="/">
+              <Logo showText={true} iconSize={32} className="text-white" />
+            </Link>
+            <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 px-3 py-1 font-black uppercase tracking-widest text-[10px]">
+              Merchant Auth
+            </Badge>
+          </div>
+          <div className="space-y-1.5 pt-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">
+              Welcome back, <span className="text-blue-400">Partner.</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 font-medium leading-relaxed">
+              Access your command center to oversee operations, analyze performance, and manage your dining floor.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── Left Column: Visuals (Desktop >=lg) ─────────────────── */}
+      <div className="hidden lg:flex lg:w-5/12 xl:w-1/2 bg-slate-950 relative p-10 xl:p-16 2xl:p-20 flex-col justify-between overflow-hidden">
          <div className="absolute top-0 right-0 w-full h-full">
             <div className="absolute top-[-10%] right-[-10%] w-[80%] h-[80%] bg-blue-600 rounded-full blur-[150px] opacity-20" />
             <div className="absolute bottom-[-10%] left-[-10%] w-[60%] h-[60%] bg-indigo-600 rounded-full blur-[150px] opacity-10" />
@@ -191,32 +213,32 @@ export default function LoginPage() {
             </Link>
          </div>
 
-         <div className="relative z-10 space-y-12 mb-20">
-            <div className="space-y-6">
+         <div className="relative z-10 space-y-10 xl:space-y-12 my-auto py-8">
+            <div className="space-y-5">
                <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 px-4 py-1.5 font-black uppercase tracking-widest text-[10px]">Merchant Auth</Badge>
-               <h1 className="text-5xl font-black text-white tracking-tightest leading-[1.1]">
+               <h1 className="text-4xl xl:text-5xl font-black text-white tracking-tightest leading-[1.1]">
                   Welcome <br/> back, <span className="text-blue-500">Partner.</span>
                </h1>
-               <p className="text-xl text-slate-400 font-medium max-w-md leading-relaxed tracking-tighter">
+               <p className="text-base xl:text-xl text-slate-400 font-medium max-w-md leading-relaxed tracking-tighter">
                   Access your command center to oversee operations, analyze performance, and manage your culinary empire.
                </p>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4 xl:space-y-6">
                {[
                   { icon: ShieldCheck, text: 'Enterprise-grade encryption' },
                   { icon: Zap, text: 'Real-time performance telemetry' },
                   { icon: LayoutDashboard, text: 'Centralized merchant hub' }
                ].map((item, i) => (
                   <div key={i} className="flex items-center gap-4 text-white/80">
-                     <item.icon className="w-6 h-6 text-blue-500" />
-                     <span className="font-bold tracking-tight text-lg">{item.text}</span>
+                     <item.icon className="w-5 h-5 xl:w-6 xl:h-6 text-blue-500 shrink-0" />
+                     <span className="font-bold tracking-tight text-base xl:text-lg">{item.text}</span>
                   </div>
                ))}
             </div>
          </div>
 
-         <div className="relative z-10 pt-12 border-t border-white/10 flex items-center justify-between">
+         <div className="relative z-10 pt-8 xl:pt-12 border-t border-white/10 flex items-center justify-between gap-4">
             <div className="flex -space-x-3">
                {[1,2,3,4].map(i => (
                   <div key={i} className="w-10 h-10 rounded-full border-2 border-slate-950 bg-slate-800" />
@@ -254,21 +276,15 @@ export default function LoginPage() {
          )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col items-center justify-center p-8 lg:p-24 bg-white relative">
-         <div className="lg:hidden absolute top-8 left-8 z-50">
-            <Link to="/">
-               <Logo showText={true} iconSize={32} />
-            </Link>
-         </div>
-
+      <div className="flex-1 flex flex-col items-center justify-start sm:justify-center px-5 py-7 sm:px-10 sm:py-12 lg:p-12 xl:p-20 bg-white rounded-t-3xl lg:rounded-none -mt-4 lg:mt-0 relative z-10">
          <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-md space-y-10"
+            className="w-full max-w-md sm:max-w-lg lg:max-w-md space-y-7 sm:space-y-8"
          >
-            <div className="space-y-2">
-               <h2 className="text-4xl font-black text-slate-950 tracking-tightest">Sign In.</h2>
-               <p className="text-slate-500 font-medium">Access your Servora merchant dashboard</p>
+            <div className="space-y-1.5">
+               <h2 className="text-3xl sm:text-4xl font-black text-slate-950 tracking-tightest">Sign In.</h2>
+               <p className="text-sm sm:text-base text-slate-500 font-medium">Access your Servora merchant dashboard</p>
             </div>
 
             {error && (
@@ -278,18 +294,18 @@ export default function LoginPage() {
                </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-               <div className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-5">
+               <div className="space-y-4 sm:space-y-5">
                   <div className="space-y-2">
                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest px-1">Email Address</label>
                      <div className="relative group">
-                        <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                        <Mail className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                         <Input 
                            required
                            type="email"
                            value={formData.email}
                            onChange={(e) => setFormData({...formData, email: e.target.value})}
-                           className="h-16 pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
+                           className="h-13 sm:h-14 pl-12 sm:pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
                            placeholder="owner@restaurant.com" 
                         />
                      </div>
@@ -301,13 +317,13 @@ export default function LoginPage() {
                         <Link to="/forgot-password" className="text-xs font-bold text-blue-600 hover:underline">Forgot password?</Link>
                      </div>
                      <div className="relative group">
-                        <Lock className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                        <Lock className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
                         <Input 
                            required
                            type="password"
                            value={formData.password}
                            onChange={(e) => setFormData({...formData, password: e.target.value})}
-                           className="h-16 pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
+                           className="h-13 sm:h-14 pl-12 sm:pl-14 rounded-2xl bg-slate-50 border-slate-100 hover:border-slate-200 transition-all font-bold placeholder:text-slate-300" 
                            placeholder="••••••••••••" 
                         />
                      </div>
@@ -316,7 +332,7 @@ export default function LoginPage() {
                   <Button 
                      type="submit"
                      disabled={isAuthenticating}
-                     className="w-full h-16 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-blue-600/20 active:scale-95 transition-all flex items-center justify-center gap-3 group mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                     className="w-full h-13 sm:h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black uppercase tracking-widest text-sm shadow-xl shadow-blue-600/20 active:scale-95 transition-all flex items-center justify-center gap-3 group mt-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                      {isAuthenticating ? 'Authenticating...' : 'Access Dashboard'}
                      {!isAuthenticating && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
