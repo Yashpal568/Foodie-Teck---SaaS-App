@@ -318,11 +318,13 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400 block">FSSAI Registration</span>
                       <span className="font-mono font-bold text-slate-900 mt-0.5 block">
-                        {r.fssai_number || <span className="font-sans font-normal text-slate-500">Not provided (optional)</span>}
+                        {r.fssai_number || <span className="font-sans font-normal text-slate-500">Not provided (Optional)</span>}
                       </span>
                       {r.fssai_doc_url ? (
                         <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">Certificate Uploaded</span>
-                      ) : null}
+                      ) : (
+                        <span className="text-[10px] text-slate-400 block mt-0.5">Certificate: Not provided (Optional)</span>
+                      )}
                     </div>
                   </div>
                 </section>
@@ -576,7 +578,7 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                               {v.plan_name || 'Plan'} • Submitted {formatTimestamp(v.created_at)}
                               {v.rejection_reason ? ` • Reason: ${v.rejection_reason}` : ''}
                             </p>
-                            {v.payment_proof_url && (
+                            {v.payment_proof_url ? (
                               parsePrivateStorageRef(v.payment_proof_url) ? (
                                 <button
                                   type="button"
@@ -609,6 +611,10 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                                   View Attached Payment Proof
                                 </a>
                               )
+                            ) : (
+                              <p className="text-[10px] text-slate-400 mt-1">
+                                Payment Screenshot: Not provided (Optional)
+                              </p>
                             )}
                           </div>
                           <Badge

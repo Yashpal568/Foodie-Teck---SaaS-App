@@ -303,23 +303,29 @@ export default function ProfileSettings({
 
               {/* Optional FSSAI Registration & Certificate */}
               <div className="space-y-2">
-                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                  FSSAI Registration No. (Optional)
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                    FSSAI Registration No.
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-400 normal-case">Optional</span>
                 </Label>
                 <Input
                   value={profileData.fssai_number || ''}
                   onChange={(e) => setProfileData({ ...profileData, fssai_number: e.target.value.toUpperCase() })}
-                  placeholder="14-digit FSSAI License No."
+                  placeholder="14-digit FSSAI License No. (optional)"
                   maxLength={20}
                   className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-amber-500" />
-                  FSSAI Certificate Image (Optional)
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center justify-between gap-1.5">
+                  <span className="flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-amber-500" />
+                    FSSAI Certificate
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-400 normal-case">Optional (JPG, PNG, PDF)</span>
                 </Label>
                 <div className="flex items-center gap-2">
                   <Button
@@ -342,7 +348,11 @@ export default function ProfileSettings({
                   ) : null}
                 </div>
                 {profileData.fssai_doc_url ? (
-                  <p className="text-[11px] text-emerald-600 font-semibold">FSSAI certificate attached (click Save to persist)</p>
+                  <p className="text-[11px] text-emerald-600 font-semibold">
+                    {typeof profileData.fssai_doc_url === 'string' && profileData.fssai_doc_url.startsWith('supabase-storage://')
+                      ? 'FSSAI certificate saved securely (click Remove or Replace to update)'
+                      : 'FSSAI certificate attached (click Save to persist)'}
+                  </p>
                 ) : null}
               </div>
             </div>

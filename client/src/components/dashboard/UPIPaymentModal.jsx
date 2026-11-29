@@ -312,8 +312,8 @@ export default function UPIPaymentModal({
               {/* Optional Payment Screenshot Upload */}
               <div className="space-y-2">
                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 ml-1 flex items-center justify-between">
-                    <span>Payment Screenshot (Optional)</span>
-                    <span className="text-slate-400 font-bold">JPG / PNG / WEBP</span>
+                    <span>Payment Screenshot</span>
+                    <span className="text-slate-400 font-bold normal-case tracking-normal">Optional &mdash; You can skip this</span>
                  </label>
                  <input
                    ref={proofInputRef}

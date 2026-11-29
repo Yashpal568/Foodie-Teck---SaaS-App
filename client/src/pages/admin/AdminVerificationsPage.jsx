@@ -977,7 +977,7 @@ export default function AdminVerificationsPage() {
                   </p>
                 </div>
 
-                {inspectingItem.paymentProofUrl && (
+                {inspectingItem.paymentProofUrl ? (
                   <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] uppercase font-bold text-slate-500">Attached Payment Screenshot</span>
@@ -1027,6 +1027,11 @@ export default function AdminVerificationsPage() {
                         Private proof link expired or unavailable. Click Refresh Link.
                       </p>
                     )}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between text-xs">
+                    <span className="text-[10px] uppercase font-bold text-slate-400">Payment Screenshot</span>
+                    <span className="text-slate-500 font-medium">Not provided (Optional)</span>
                   </div>
                 )}
 
