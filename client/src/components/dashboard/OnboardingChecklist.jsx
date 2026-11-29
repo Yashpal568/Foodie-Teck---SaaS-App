@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
-import { generateRestaurantSignature } from '@/utils/tableSecurity';
+import { generateRestaurantSignature, getPublicMenuOrigin } from '@/utils/tableSecurity';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -139,7 +139,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   const getFullSignedMenuUrl = () => {
     const path = getSignedMenuUrl();
     if (!path) return '';
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = getPublicMenuOrigin();
     return `${origin}${path}`;
   };
 
@@ -275,9 +275,9 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   };
 
   const handleOpenLiveMenu = () => {
-    const signedUrl = getSignedMenuUrl();
-    if (signedUrl) {
-      window.open(signedUrl, '_blank', 'noopener,noreferrer');
+    const fullUrl = getFullSignedMenuUrl();
+    if (fullUrl) {
+      window.open(fullUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
