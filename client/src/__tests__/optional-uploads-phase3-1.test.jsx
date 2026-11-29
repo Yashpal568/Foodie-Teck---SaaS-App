@@ -333,4 +333,83 @@ describe('Phase 3.1: Optional FSSAI & Payment Proof Uploads', () => {
     expect(text).toContain('Certificate: Not provided (Optional)')
     expect(text).toContain('Payment Screenshot: Not provided (Optional)')
   })
+
+  it('throws on database update failure and does not mark uploads deleted prematurely', async () => {
+    const uploadOps = []
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        update: vi.fn((payload) => {
+          if (table !== 'restaurants') uploadOps.push({ type: 'update', table, payload })
+          return chain
+        }),
+        maybeSingle: vi.fn(async () => {
+          if (table === 'restaurants') {
+            return { data: null, error: { message: 'RLS permission denied' } }
+          }
+          return { data: null, error: null }
+        }),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    await expect(
+      updateRestaurantProfile(REST_ID, {
+        name: 'Spice Villa',
+        fssai_doc_url: '',
+      })
+    ).rejects.toThrow('RLS permission denied')
+
+    expect(uploadOps).toHaveLength(0)
+  })
+
+  it('clears stale payment screenshot when UPIPaymentModal is closed and reopened', async () => {
+    await act(async () => {
+      root.render(
+        <UPIPaymentModal
+          open={true}
+          onOpenChange={() => {}}
+          planName="Starter"
+          amount={999}
+          restaurantId={REST_ID}
+        />
+      )
+    })
+
+    const fileInput = document.body.querySelector('input[type="file"]')
+    const file = new File(['img'], 'old-proof.png', { type: 'image/png' })
+    await act(async () => {
+      Object.defineProperty(fileInput, 'files', { value: [file], configurable: true })
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(document.body.textContent).toContain('old-proof.png')
+
+    // Close and reopen modal
+    await act(async () => {
+      root.render(
+        <UPIPaymentModal
+          open={false}
+          onOpenChange={() => {}}
+          planName="Starter"
+          amount={999}
+          restaurantId={REST_ID}
+        />
+      )
+    })
+    await act(async () => {
+      root.render(
+        <UPIPaymentModal
+          open={true}
+          onOpenChange={() => {}}
+          planName="Starter"
+          amount={999}
+          restaurantId={REST_ID}
+        />
+      )
+    })
+
+    expect(document.body.textContent).not.toContain('old-proof.png')
+  })
 })

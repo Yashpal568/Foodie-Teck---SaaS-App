@@ -81,6 +81,8 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
   let cover = rawCover
   let fssaiDocUrl = rawFssaiDoc
 
+  const deletedCategories = []
+
   if (rawLogo && (isBase64Image(rawLogo) || rawLogo instanceof File || rawLogo instanceof Blob || rawLogo.length > 500)) {
     try {
       const meta = await uploadToCloudinaryWithMeta(rawLogo, 'servora_logos', uuid, profileData.logoMeta || {})
@@ -103,7 +105,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
       console.warn('Cloudinary logo upload notice:', e)
     }
   } else if (profileData.logo_url === '' || profileData.avatar === '') {
-    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'Logo' })
+    deletedCategories.push('Logo')
   }
 
   if (rawCover && (isBase64Image(rawCover) || rawCover instanceof File || rawCover instanceof Blob || rawCover.length > 500)) {
@@ -128,7 +130,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
       console.warn('Cloudinary cover upload notice:', e)
     }
   } else if (profileData.cover_url === '' || profileData.cover === '') {
-    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'Cover Banner' })
+    deletedCategories.push('Cover Banner')
   }
 
   const isNewFssaiUpload = Boolean(
@@ -152,7 +154,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
       fssaiDocUrl = meta.storageRef
     }
   } else if (rawFssaiDoc === '') {
-    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'FSSAI Document' })
+    deletedCategories.push('FSSAI Document')
   }
 
   // 2. Instant tenant-scoped local persistence & cache (never global unscoped keys)
@@ -272,7 +274,11 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
   }
 
   if (error) {
-    console.warn('Supabase update warning:', error)
+    throw new Error(error.message || 'Failed to update restaurant profile in database.')
+  }
+
+  for (const cat of deletedCategories) {
+    await markRestaurantUploadDeleted({ restaurantId: uuid, category: cat })
   }
 
   clearPublicProfileCache(uuid)

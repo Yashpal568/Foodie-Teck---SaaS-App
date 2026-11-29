@@ -42,6 +42,16 @@ export default function UPIPaymentModal({
   const payeeName = 'Servora Platform'
 
   useEffect(() => {
+    if (!open) {
+      setUtrNumber('')
+      setSubmitted(false)
+      setProofFile(null)
+      setProofPreview('')
+      if (proofInputRef.current) proofInputRef.current.value = ''
+    }
+  }, [open])
+
+  useEffect(() => {
     const upiURI = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(`Servora Plan ${planName}`)}`
     QRCode.toDataURL(upiURI, {
        width: 320,
