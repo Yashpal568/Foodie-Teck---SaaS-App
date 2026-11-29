@@ -124,17 +124,15 @@ export default function UpgradePlanModal({
       key: 'Premium',
       plan: PLAN_TIERS.Enterprise,
       badge: 'Full Capacity',
-      plan: PLAN_TIERS.Unlimited,
-      badge: 'Full Capacity',
-      badgeStyle: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0',
-      selectedBorder: 'border-blue-500 ring-2 ring-blue-500/20',
-      unselectedBorder: 'border-slate-200 hover:border-blue-300',
-      selectedBg: 'bg-gradient-to-br from-blue-50/80 to-white',
+      badgeStyle: 'bg-gradient-to-r from-violet-600 to-purple-600 text-white border-0',
+      selectedBorder: 'border-violet-500 ring-2 ring-violet-500/20',
+      unselectedBorder: 'border-slate-200 hover:border-violet-300',
+      selectedBg: 'bg-gradient-to-br from-violet-50/80 to-white',
       unselectedBg: 'bg-white',
-      checkColor: 'text-blue-500',
-      priceColor: 'text-blue-700',
-      icon: <Crown className="w-4 h-4 text-blue-500" />,
-      features: PLAN_TIERS.Enterprise.features
+      checkColor: 'text-violet-500',
+      priceColor: 'text-violet-700',
+      icon: <Crown className="w-4 h-4 text-violet-500" />,
+      features: PLAN_TIERS.Enterprise.features,
     }
   ]
 
