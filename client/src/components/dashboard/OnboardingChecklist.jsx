@@ -30,10 +30,11 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   const isDemo = !profile || profile.id === 'demo-merchant' || profile.id === 'demo' || profile.id === 'guest';
 
   const [counts, setCounts] = useState({ menuCount: 0, qrCount: 0, loaded: false });
-  const [showLaunchModal, setShowLaunchModal] = useState(false);
+  const [launchPhase, setLaunchPhase] = useState('idle'); // 'idle' | 'launching' | 'celebrating'
   const [copiedLink, setCopiedLink] = useState(false);
   const [burstSeed, setBurstSeed] = useState(0);
   const confettiCanvasRef = useRef(null);
+  const showLaunchModal = launchPhase === 'celebrating';
   const [dismissed, setDismissed] = useState(() => {
     try {
       return Boolean(effectiveId && localStorage.getItem(`servora_launch_dismissed_${effectiveId}`));
@@ -108,7 +109,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   const progress = Math.round((completedSteps / totalSteps) * 100);
   const isReadyToLaunch = progress === 100;
 
-  if (isReadyToLaunch && dismissed) return null;
+  if (isReadyToLaunch && dismissed && launchPhase === 'idle') return null;
 
   const nextStep = steps.find((s) => !s.isComplete);
   const primaryActionLabel =
@@ -252,9 +253,27 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   }, [showLaunchModal, burstSeed]);
 
   const handleLaunchClick = () => {
-    setShowLaunchModal(true);
-    setBurstSeed((s) => s + 1);
-    playCelebrationChime();
+    try {
+      if (effectiveId) localStorage.setItem(`servora_launch_dismissed_${effectiveId}`, '1');
+    } catch {
+      // ignore storage error
+    }
+    setLaunchPhase('launching');
+    window.setTimeout(() => {
+      setLaunchPhase('celebrating');
+      setBurstSeed((s) => s + 1);
+      playCelebrationChime();
+    }, 1150);
+  };
+
+  const handleCloseLaunchModal = () => {
+    setLaunchPhase('idle');
+    setDismissed(true);
+    try {
+      if (effectiveId) localStorage.setItem(`servora_launch_dismissed_${effectiveId}`, '1');
+    } catch {
+      // ignore storage error
+    }
   };
 
   const handleReplayCelebrate = () => {
@@ -405,6 +424,47 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
         </div>
       </div>
 
+      {/* Rocket Blast-Off Transition Overlay */}
+      <AnimatePresence>
+        {launchPhase === 'launching' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[125] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-4 overflow-hidden"
+          >
+            {/* Speed lines */}
+            <motion.div
+              animate={{ y: [0, 80] }}
+              transition={{ repeat: Infinity, duration: 0.35, ease: 'linear' }}
+              className="absolute inset-0 opacity-20 pointer-events-none bg-[radial-gradient(circle_at_center,_rgba(251,191,36,0.25)_0%,_transparent_60%)]"
+            />
+            <motion.div
+              initial={{ y: 120, scale: 0.8, opacity: 0 }}
+              animate={{ y: [100, 0, -260], scale: [0.9, 1.15, 1.25], opacity: [0, 1, 0] }}
+              transition={{ duration: 1.1, times: [0, 0.45, 1], ease: 'easeInOut' }}
+              className="relative flex flex-col items-center"
+            >
+              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 flex items-center justify-center shadow-[0_0_50px_rgba(245,158,11,0.7)] border-2 border-amber-200/70">
+                <Rocket className="w-12 h-12 text-white -rotate-45" />
+              </div>
+              <motion.div
+                animate={{ scaleY: [0.8, 1.4, 0.9], opacity: [0.7, 1, 0.7] }}
+                transition={{ repeat: Infinity, duration: 0.18 }}
+                className="w-6 h-16 -mt-2 rounded-b-full bg-gradient-to-b from-amber-300 via-orange-500 to-transparent blur-[2px]"
+              />
+            </motion.div>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-6 text-sm font-black uppercase tracking-[0.25em] text-amber-300"
+            >
+              Launching {profile?.business_name || 'Your Restaurant'}...
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Celebratory Grand Opening Restaurant Launch Modal */}
       <AnimatePresence>
         {showLaunchModal && (
@@ -413,7 +473,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[120] bg-slate-950/88 backdrop-blur-md flex items-center justify-center p-4"
-            onClick={() => setShowLaunchModal(false)}
+            onClick={handleCloseLaunchModal}
           >
             {/* Full-screen Confetti & Fireworks Canvas */}
             <canvas
@@ -457,7 +517,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShowLaunchModal(false)}
+                      onClick={handleCloseLaunchModal}
                       className="w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
                       title="Close"
                     >
@@ -538,7 +598,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                   <button
                     type="button"
                     onClick={() => {
-                      setShowLaunchModal(false);
+                      handleCloseLaunchModal();
                       goTo('qr-codes');
                     }}
                     className="min-h-[44px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
@@ -548,7 +608,10 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                   </button>
                   <button
                     type="button"
-                    onClick={handleOpenLiveMenu}
+                    onClick={() => {
+                      handleOpenLiveMenu();
+                      handleCloseLaunchModal();
+                    }}
                     className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#3B4BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                   >
                     <span>Open Live Menu</span>
