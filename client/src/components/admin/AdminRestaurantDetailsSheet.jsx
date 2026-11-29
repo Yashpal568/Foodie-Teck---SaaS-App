@@ -29,6 +29,12 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -177,7 +183,13 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPreviewAsset(null)
+          onOpenChange(nextOpen)
+        }}
+      >
         <SheetContent
           side="right"
           className="w-full sm:max-w-2xl p-0 flex flex-col bg-white border-l border-slate-200 overflow-hidden"
@@ -657,85 +669,83 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
         </SheetContent>
       </Sheet>
 
-      {/* Asset Preview Lightbox */}
-      {previewAsset && (
-        <div
-          className="fixed inset-0 z-[120] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setPreviewAsset(null)}
-        >
-          <div
-            className="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-black text-slate-900 truncate">{previewAsset.label}</p>
-                <p className="text-[11px] font-mono text-slate-400 truncate">{previewAsset.storagePath}</p>
+      {/* Asset Preview Lightbox (nested Radix Dialog to avoid Sheet pointer-events lock) */}
+      <Dialog
+        open={Boolean(previewAsset)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPreviewAsset(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-xl p-0 rounded-3xl overflow-hidden bg-white border border-slate-200 shadow-2xl z-[120]">
+          {previewAsset && (
+            <>
+              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 pr-12">
+                <div className="min-w-0">
+                  <DialogTitle className="text-sm font-black text-slate-900 truncate">
+                    {previewAsset.label}
+                  </DialogTitle>
+                  <DialogDescription className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
+                    {previewAsset.storagePath}
+                  </DialogDescription>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewAsset(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 bg-slate-50 flex items-center justify-center max-h-[65vh] overflow-auto">
-              {previewAsset.mimeType === 'application/pdf' ? (
-                <iframe
-                  src={previewAsset.resolvedUrl || previewAsset.url}
-                  title={previewAsset.label}
-                  className="w-full h-[55vh] rounded-xl border border-slate-200 bg-white"
-                />
-              ) : (
-                <img
-                  src={previewAsset.resolvedUrl || previewAsset.url}
-                  alt={previewAsset.label}
-                  className="max-h-[55vh] w-auto rounded-xl object-contain"
-                  onError={() => {
-                    if (previewAsset.isPrivateStorage && !previewAsset.refreshedOnce) {
-                      handlePreviewAsset(previewAsset, { forceRefresh: true })
-                    }
-                  }}
-                />
-              )}
-            </div>
-            <div className="px-5 py-3 border-t border-slate-100 flex items-center justify-end gap-2">
-              {previewAsset.isPrivateStorage && (
+              <div className="p-4 bg-slate-50 flex items-center justify-center max-h-[65vh] overflow-auto">
+                {previewAsset.mimeType === 'application/pdf' ? (
+                  <iframe
+                    src={previewAsset.resolvedUrl || previewAsset.url}
+                    title={previewAsset.label}
+                    className="w-full h-[55vh] rounded-xl border border-slate-200 bg-white"
+                  />
+                ) : (
+                  <img
+                    src={previewAsset.resolvedUrl || previewAsset.url}
+                    alt={previewAsset.label}
+                    className="max-h-[55vh] w-auto rounded-xl object-contain"
+                    onError={() => {
+                      if (previewAsset.isPrivateStorage && !previewAsset.refreshedOnce) {
+                        handlePreviewAsset(previewAsset, { forceRefresh: true })
+                      }
+                    }}
+                  />
+                )}
+              </div>
+              <div className="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                {previewAsset.isPrivateStorage && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePreviewAsset(previewAsset, { forceRefresh: true })}
+                    className="rounded-xl text-xs font-bold cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                    Refresh Signed URL
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => handlePreviewAsset(previewAsset, { forceRefresh: true })}
+                  onClick={() => window.open(previewAsset.resolvedUrl || previewAsset.url, '_blank', 'noopener,noreferrer')}
                   className="rounded-xl text-xs font-bold cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-                  Refresh Signed URL
+                  <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                  Open Original
                 </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => window.open(previewAsset.resolvedUrl || previewAsset.url, '_blank', 'noopener,noreferrer')}
-                className="rounded-xl text-xs font-bold cursor-pointer"
-              >
-                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                Open Original
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleDownloadAsset(previewAsset)}
-                className="rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 mr-1.5" />
-                Download
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleDownloadAsset(previewAsset)}
+                  className="rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 mr-1.5" />
+                  Download
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
