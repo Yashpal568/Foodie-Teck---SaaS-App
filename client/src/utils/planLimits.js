@@ -34,7 +34,7 @@ export const PLAN_TIERS = {
     tableLimit: 9999, menuItemLimit: 9999, orderMonthlyLimit: 999999,
     crmUnlocked: true, advancedAnalytics: true, customHardware: true,
     color: 'indigo', popular: false,
-    tagline: 'One-time 90-day offer with the full Premium feature set; Premium renews at ₹2,999/month after the offer period.',
+    tagline: 'Pay once for 90 days with the full Premium feature set. After 90 days, choose Premium at ₹2,999/month to continue.',
     features: ['Unlimited Tables & QR Codes','Unlimited Menu Items','Everything in Pro','Table Sessions & Live Order Tracking','Complete Sales & Revenue Reports','Advanced Menu Management','58mm / 80mm & A4 / A5 Printing','PDF Invoice & Receipt Export'],
   },
 }
