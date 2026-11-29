@@ -81,6 +81,24 @@ export const fetchPriceHistory = async (restaurantId) => {
 
 export const fetchGstSettings = async (restaurantId) => {
   try {
+    if (restaurantId === 'demo-merchant' || restaurantId === 'demo' || restaurantId === 'guest') {
+      try {
+        const raw = typeof window !== 'undefined' ? window.localStorage.getItem('servora_demo_gst_settings') : null
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          return {
+            enabled: Boolean(parsed?.enabled),
+            rate: Number(parsed?.rate || 0),
+            label: String(parsed?.label || 'GST'),
+            gstin: String(parsed?.gstin || '').trim().toUpperCase(),
+          }
+        }
+      } catch {
+        // ignore storage error
+      }
+      return { enabled: false, rate: 0, label: 'GST', gstin: '' }
+    }
+
     const uuid = await ensureValidRestaurantUUID(restaurantId)
     if (!uuid) return { enabled: false, rate: 0, label: 'GST', gstin: '' }
 

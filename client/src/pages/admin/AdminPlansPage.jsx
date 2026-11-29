@@ -12,6 +12,10 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { getPlanDetails } from '@/utils/planLimits'
 import {
   Dialog,
   DialogContent,
@@ -26,8 +30,65 @@ import { BILLING_CYCLES, parsePlanCycle, encodePlanDescription } from '@/utils/p
 
 const defaultPlans = [
   { 
+    id: 'PLN-STARTER', 
+    name: "Starter", 
+    price: 999, 
+    durationDays: 30,
+    cycleId: 'MONTHLY',
+    tableLimit: 10, 
+    menuItemLimit: 9999,
+    color: "blue", 
+    popular: false,
+    desc: "Perfect for boutique cafes and small eateries.",
+    features: [
+      "Up to 10 Tables",
+      "Digital QR Menu",
+      "Kitchen Display System (KDS)",
+      "Basic Analytics & GST Billing",
+      "Email Support"
+    ]
+  },
+  { 
+    id: 'PLN-PROFESSIONAL', 
+    name: "Professional", 
+    price: 2499, 
+    durationDays: 30,
+    cycleId: 'MONTHLY',
+    tableLimit: 30, 
+    menuItemLimit: 9999,
+    color: "indigo", 
+    popular: true,
+    desc: "Ideal for growing restaurants and bustling bars.",
+    features: [
+      "Up to 30 Tables",
+      "Advanced Customer CRM & Loyalty",
+      "Real-time AI Analytics & Forecasting",
+      "Staff Management & Live KDS",
+      "Priority Support (24/7)"
+    ]
+  },
+  { 
+    id: 'PLN-ENTERPRISE', 
+    name: "Enterprise", 
+    price: 4999, 
+    durationDays: 30,
+    cycleId: 'MONTHLY',
+    tableLimit: 9999, 
+    menuItemLimit: 9999,
+    color: "purple", 
+    popular: false,
+    desc: "Bespoke solutions for dining chains and hotels.",
+    features: [
+      "Unlimited Tables & Outlets",
+      "Full CRM Suite & White-Label Branding",
+      "Custom API Integrations",
+      "Dedicated Account Manager",
+      "Enterprise ISO Security SLA"
+    ]
+  },
+  { 
     id: 'PLN-UNLIMITED', 
-    name: "All-in-One Unlimited", 
+    name: "All-in-One Welcome", 
     price: 2100, 
     durationDays: 90,
     cycleId: '3_MONTHS',
@@ -35,18 +96,127 @@ const defaultPlans = [
     menuItemLimit: 9999,
     color: "indigo", 
     popular: true,
-    desc: "Complete 3-month operating system for restaurants with unlimited dining tables, unlimited menu items, and 0% commission direct ordering.",
+    desc: "One-time 3-month welcome offer for new venues (₹700/mo effective).",
     features: [
-      "Unlimited Dining Tables & High-DPI Vector QR Menus",
-      "Unlimited Menu Items, Variants & Category Management",
-      "3-Month Upfront Access (Effective ₹700/mo — Save 65%)",
-      "0% Commission Direct UPI Settlements (GPay, PhonePe, Paytm)",
-      "Sub-100ms Kitchen Display System (KDS) Live Feed",
-      "Floor Telemetry, Table Calling & Waiter Notifications",
-      "Automated GST Calculation (5% & 18%) + Split-Bill Matrix",
-      "80mm & 58mm POS Thermal Receipt Printing",
-      "Strict 90-Day Expiry Cycle & Auto Dashboard Lockout",
-      "24/7 Dedicated Ops, WhatsApp & Phone Merchant Support"
+      "One-Time Welcome Offer • 90 Days",
+      "Unlimited Tables & QR Standees",
+      "Unlimited Menu Items & Live KDS",
+      "Automated GST & 80mm Thermal Print",
+      "24/7 Priority WhatsApp Support"
+    ]
+  },
+  { 
+    id: 'PLN-STARTER-3M', 
+    name: "Starter Quarterly", 
+    price: 2499, 
+    durationDays: 90,
+    cycleId: '3_MONTHS',
+    tableLimit: 10, 
+    menuItemLimit: 150,
+    color: "blue", 
+    popular: false,
+    desc: "3-month starter plan for boutique cafes and small eateries (Effective ₹833/mo).",
+    features: [
+      "Up to 10 Tables",
+      "Digital QR Menu",
+      "Kitchen Display System (KDS)",
+      "Basic GST Billing & Thermal Print",
+      "Email Support"
+    ]
+  },
+  { 
+    id: 'PLN-PROFESSIONAL-3M', 
+    name: "Professional Quarterly", 
+    price: 5999, 
+    durationDays: 90,
+    cycleId: '3_MONTHS',
+    tableLimit: 30, 
+    menuItemLimit: 500,
+    color: "indigo", 
+    popular: false,
+    desc: "3-month growth plan with full CRM and AI Analytics (Effective ₹2,000/mo).",
+    features: [
+      "Up to 30 Tables",
+      "Customer CRM & Loyalty Directory",
+      "Real-time AI Analytics & Forecasting",
+      "Staff Management & Live KDS",
+      "Priority Support (24/7)"
+    ]
+  },
+  { 
+    id: 'PLN-ENTERPRISE-3M', 
+    name: "Enterprise Quarterly", 
+    price: 11999, 
+    durationDays: 90,
+    cycleId: '3_MONTHS',
+    tableLimit: 9999, 
+    menuItemLimit: 9999,
+    color: "purple", 
+    popular: false,
+    desc: "3-month multi-outlet license with white-label branding and SLA.",
+    features: [
+      "Unlimited Tables & Outlets",
+      "Full CRM Suite & White-Label Branding",
+      "Custom API Integrations",
+      "Dedicated Account Manager",
+      "Enterprise ISO Security SLA"
+    ]
+  },
+  { 
+    id: 'PLN-STARTER-1Y', 
+    name: "Starter Annual", 
+    price: 9588, 
+    durationDays: 365,
+    cycleId: 'ANNUALLY',
+    tableLimit: 10, 
+    menuItemLimit: 150,
+    color: "blue", 
+    popular: false,
+    desc: "Annual starter plan (₹799/mo effective — Save 20%).",
+    features: [
+      "Up to 10 Tables",
+      "Digital QR Menu",
+      "Kitchen Display System (KDS)",
+      "Basic Analytics & GST Billing",
+      "Email Support"
+    ]
+  },
+  { 
+    id: 'PLN-PROFESSIONAL-1Y', 
+    name: "Professional Annual", 
+    price: 23988, 
+    durationDays: 365,
+    cycleId: 'ANNUALLY',
+    tableLimit: 30, 
+    menuItemLimit: 500,
+    color: "indigo", 
+    popular: true,
+    desc: "Annual growth plan with CRM & AI Analytics (₹1,999/mo effective — Save 20%).",
+    features: [
+      "Up to 30 Tables",
+      "Advanced Customer CRM & Loyalty",
+      "Real-time AI Analytics & Forecasting",
+      "Staff Management & Live KDS",
+      "Priority Support (24/7)"
+    ]
+  },
+  { 
+    id: 'PLN-ENTERPRISE-1Y', 
+    name: "Enterprise Annual", 
+    price: 47988, 
+    durationDays: 365,
+    cycleId: 'ANNUALLY',
+    tableLimit: 9999, 
+    menuItemLimit: 9999,
+    color: "purple", 
+    popular: false,
+    desc: "Annual multi-outlet license with white-label branding & SLA (₹3,999/mo effective).",
+    features: [
+      "Unlimited Tables & Outlets",
+      "Full CRM Suite & White-Label Branding",
+      "Custom API Integrations",
+      "Dedicated Account Manager",
+      "Enterprise ISO Security SLA"
     ]
   }
 ]
@@ -64,39 +234,124 @@ export default function AdminPlansPage() {
   const [billingCycle, setBillingCycle] = useState('3_MONTHS')
   const [durationDays, setDurationDays] = useState(90)
   const [planLimit, setPlanLimit] = useState('9999')
+  const [menuItemLimit, setMenuItemLimit] = useState('9999')
   const [planDesc, setPlanDesc] = useState('')
+  const [planFeaturesText, setPlanFeaturesText] = useState('')
+  const [crmUnlocked, setCrmUnlocked] = useState(true)
+  const [advancedAnalytics, setAdvancedAnalytics] = useState(true)
   const [isPopular, setIsPopular] = useState(false)
   
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [activeMerchantsCount, setActiveMerchantsCount] = useState(0)
+  const [cycleFilter, setCycleFilter] = useState('ALL')
 
   const fetchPlansAndMetrics = async () => {
     try {
       setLoading(true)
-      let activePlans = defaultPlans
+      let activePlans = defaultPlans.map((p) => ({ ...p, isUnsynced: true }))
       try {
-        const { data: dbPlans } = await supabase.from('subscription_plans').select('*').order('created_at', { ascending: true })
+        const { data: dbPlans } = await supabase
+          .from('subscription_plans')
+          .select('*')
+          .order('created_at', { ascending: true })
+
         if (dbPlans && dbPlans.length > 0) {
-          activePlans = dbPlans.map(p => {
+          const normalizedDb = dbPlans.map((p) => {
             const parsed = parsePlanCycle(p)
             return {
               id: p.id || `PLN-${p.name}`,
               name: p.name,
-              price: parseInt(p.price || 2100),
+              price: parseInt(p.price || 2100, 10),
               durationDays: parsed.durationDays,
               cycleId: parsed.cycleId,
               cycle: parsed.cycle,
               unitText: parsed.unitText,
               monthlyEquivalent: parsed.monthlyEquivalent,
-              tableLimit: parseInt(p.table_limit || p.tableLimit || 9999),
-              menuItemLimit: 9999,
+              tableLimit: parseInt(p.table_limit || p.tableLimit || 9999, 10),
+              menuItemLimit: parseInt(p.menu_item_limit || 9999, 10),
+              crmUnlocked: parsed.crmUnlocked,
+              advancedAnalytics: parsed.advancedAnalytics,
               color: p.color || 'indigo',
               popular: p.popular !== undefined ? p.popular : true,
               desc: parsed.cleanDescription || 'Complete feature access for venues.',
-              features: p.features || defaultPlans[0].features
+              features:
+                Array.isArray(p.features) && p.features.length > 0
+                  ? p.features
+                  : defaultPlans[0].features,
+              isUnsynced: false,
             }
           })
+
+          // Merge DB plans with defaultPlans and auto-post missing plans from Admin Panel to Supabase
+          const dbById = new Map(normalizedDb.map((p) => [p.id, p]))
+          const missingDefaults = defaultPlans.filter((def) => !dbById.has(def.id))
+
+          if (missingDefaults.length > 0) {
+            try {
+              const adminUser = await ensureAdminSession()
+              if (adminUser) {
+                const missingPayload = missingDefaults.map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  price: p.price,
+                  table_limit: p.tableLimit,
+                  menu_item_limit: p.menuItemLimit,
+                  duration_days: p.durationDays,
+                  description: encodePlanDescription(p.desc, p.cycleId, p.durationDays),
+                  features: p.features,
+                  color: p.color,
+                  popular: p.popular,
+                  active: true,
+                }))
+                const { error: autoSyncErr } = await supabase
+                  .from('subscription_plans')
+                  .upsert(missingPayload)
+                if (!autoSyncErr) {
+                  missingDefaults.forEach((def) => {
+                    dbById.set(def.id, { ...def, isUnsynced: false })
+                  })
+                }
+              }
+            } catch (syncErr) {
+              console.warn('Auto-sync missing plans skipped:', syncErr)
+            }
+          }
+
+          const merged = [...normalizedDb]
+          missingDefaults.forEach((def) => {
+            const synced = dbById.get(def.id)
+            merged.push(synced || { ...def, isUnsynced: true })
+          })
+          activePlans = merged
+        } else {
+          // Empty DB catalog: post defaultPlans directly from Admin Panel if authenticated
+          try {
+            const adminUser = await ensureAdminSession()
+            if (adminUser) {
+              const initialPayload = defaultPlans.map((p) => ({
+                id: p.id,
+                name: p.name,
+                price: p.price,
+                table_limit: p.tableLimit,
+                menu_item_limit: p.menuItemLimit,
+                duration_days: p.durationDays,
+                description: encodePlanDescription(p.desc, p.cycleId, p.durationDays),
+                features: p.features,
+                color: p.color,
+                popular: p.popular,
+                active: true,
+              }))
+              const { error: initErr } = await supabase
+                .from('subscription_plans')
+                .upsert(initialPayload)
+              if (!initErr) {
+                activePlans = defaultPlans.map((p) => ({ ...p, isUnsynced: false }))
+              }
+            }
+          } catch (initSyncErr) {
+            console.warn('Initial admin catalog sync skipped:', initSyncErr)
+          }
         }
       } catch (err) {
         console.warn('Using default plans:', err)
@@ -109,43 +364,65 @@ export default function AdminPlansPage() {
           supabase.from('restaurants').select('id, business_name, email, status')
         ])
 
-        const activeRests = (rests || []).filter(r => r.status !== 'Suspended')
+        const activeRests = (rests || []).filter(r => String(r.status || '').toLowerCase() !== 'suspended')
         setActiveMerchantsCount(activeRests.length)
 
         const nowTime = Date.now()
-        // Truly active subscriptions are:
-        // 1. Not cancelled or rejected
-        // 2. Status is Active or Approved (not EXPIRED)
-        // 3. end_date is in the FUTURE (end_date > now)
         const trulyActiveSubs = (subs || []).filter(s => {
-          const isStatusActive = s.status === 'Active' || s.status === 'Approved'
-          const notCancelled = !['Cancelled', 'CANCELLED', 'cancelled', 'Rejected', 'EXPIRED', 'Expired'].includes(s.status)
-          const isUnexpired = s.end_date ? new Date(s.end_date).getTime() > nowTime : false
+          const upper = String(s.status || '').trim().toUpperCase()
+          const isStatusActive = ['ACTIVE', 'APPROVED', 'VERIFIED', 'TRIAL'].includes(upper)
+          const notCancelled = !['CANCELLED', 'REJECTED', 'EXPIRED'].includes(upper)
+          const isUnexpired = s.end_date ? new Date(s.end_date).getTime() > nowTime : true
           return isStatusActive && notCancelled && isUnexpired
         })
 
-        // Expired subscriptions awaiting renewal
         const expiredSubs = (subs || []).filter(s => {
-          if (['Cancelled', 'CANCELLED', 'cancelled', 'Rejected'].includes(s.status)) return false
-          return !s.end_date || new Date(s.end_date).getTime() <= nowTime || s.status === 'EXPIRED' || s.status === 'Expired'
+          const upper = String(s.status || '').trim().toUpperCase()
+          if (['CANCELLED', 'REJECTED'].includes(upper)) return false
+          return (s.end_date && new Date(s.end_date).getTime() <= nowTime) || upper === 'EXPIRED'
         })
+
+        const subMatchesPlan = (sub, plan) => {
+          const subPlanName = String(sub.plan_name || '').trim().toLowerCase()
+          const subPrice = Number(sub.price || 0)
+          const planNameLower = String(plan.name || '').trim().toLowerCase()
+
+          if (sub.plan_id && sub.plan_id === plan.id) return true
+          if (subPlanName && subPlanName === planNameLower) return true
+
+          // Match historical "All-in-One Unlimited" / ₹2,100 subscribers to PLN-UNLIMITED
+          if (plan.id === 'PLN-UNLIMITED') {
+            if (
+              subPlanName.includes('unlimited') ||
+              subPlanName.includes('welcome') ||
+              subPlanName.includes('all-in-one') ||
+              subPrice === 2100
+            ) {
+              return true
+            }
+          }
+
+          if (plan.id === 'PLN-STARTER' && (subPlanName === 'basic' || subPlanName === 'starter')) {
+            return true
+          }
+          if (plan.id === 'PLN-PROFESSIONAL' && (subPlanName === 'professional' || subPlanName === 'pro')) {
+            return true
+          }
+          if (plan.id === 'PLN-ENTERPRISE' && subPlanName === 'enterprise') {
+            return true
+          }
+          return false
+        }
 
         const metrics = {}
 
         activePlans.forEach(p => {
-          // Strictly match unexpired active subscribers to this plan
-          const matchingActive = trulyActiveSubs.filter(s => 
-            (s.plan_name || '').trim().toUpperCase() === p.name.trim().toUpperCase()
-          )
+          const matchingActive = trulyActiveSubs.filter(s => subMatchesPlan(s, p))
+          const matchingExpired = expiredSubs.filter(s => subMatchesPlan(s, p))
 
-          // Expired subscribers awaiting renewal for this tier
-          const matchingExpired = expiredSubs.filter(s => 
-            (s.plan_name || '').trim().toUpperCase() === p.name.trim().toUpperCase() ||
-            (activePlans.length === 1)
-          )
-
-          const activeCount = matchingActive.length
-          const activeMRR = matchingActive.reduce((acc, sub) => acc + parseInt(sub.price || 0), 0)
+          const uniqueStores = new Set(matchingActive.map(s => s.restaurant_id || s.id))
+          const activeCount = uniqueStores.size
+          const activeMRR = matchingActive.reduce((acc, sub) => acc + parseInt(sub.price || p.price || 0, 10), 0)
 
           metrics[p.id] = { 
             subscribers: activeCount, 
@@ -164,8 +441,11 @@ export default function AdminPlansPage() {
   }
 
   useEffect(() => {
-    ensureAdminSession()
-    fetchPlansAndMetrics()
+    const init = async () => {
+      await ensureAdminSession()
+      await fetchPlansAndMetrics()
+    }
+    init()
 
     const channel = supabase
       .channel('public:admin_plans_realtime')
@@ -181,6 +461,43 @@ export default function AdminPlansPage() {
   const totalActiveSubs = Object.values(liveMetrics).reduce((a, m) => a + (m.subscribers || 0), 0)
   const totalExpiredSubs = Object.values(liveMetrics).reduce((a, m) => a + (m.expiredCount || 0), 0)
 
+  const syncCatalogToDb = async () => {
+    try {
+      const adminUser = await ensureAdminSession()
+      if (!adminUser) {
+        toast.error('Admin Session Required', { description: 'Please sign in as Platform Admin to sync plans.' })
+        return
+      }
+      const payload = defaultPlans.map((p) => {
+        const tierDefaults = getPlanDetails(p.name)
+        return {
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          table_limit: p.tableLimit,
+          menu_item_limit: p.menuItemLimit,
+          duration_days: p.durationDays,
+          description: encodePlanDescription(p.desc, p.cycleId, p.durationDays, {
+            crmUnlocked: tierDefaults.crmUnlocked,
+            advancedAnalytics: tierDefaults.advancedAnalytics,
+          }),
+          features: p.features,
+          color: p.color,
+          popular: p.popular,
+          active: true,
+        }
+      })
+      const { error } = await supabase.from('subscription_plans').upsert(payload)
+      if (error) throw error
+      toast.success('All 10 Plans Synced to Supabase', {
+        description: 'Monthly, Quarterly & Annual tiers are now live on website and dashboard.',
+      })
+      fetchPlansAndMetrics()
+    } catch (err) {
+      toast.error('Failed to sync catalog', { description: err?.message || 'Check admin permissions' })
+    }
+  }
+
   const openNewPlan = () => {
     setEditMode(false)
     setPlanId(`PLN-${Date.now().toString().slice(-4)}`)
@@ -189,7 +506,11 @@ export default function AdminPlansPage() {
     setDurationDays(90)
     setPlanPrice('2100')
     setPlanLimit('9999')
+    setMenuItemLimit('9999')
     setPlanDesc('Complete operating system with unlimited tables, QR menus, and 0% commission direct ordering.')
+    setPlanFeaturesText(defaultPlans[0].features.join('\n'))
+    setCrmUnlocked(true)
+    setAdvancedAnalytics(true)
     setIsPopular(plans.length === 0)
     setDialogOpen(true)
   }
@@ -242,14 +563,19 @@ export default function AdminPlansPage() {
   }
 
   const openModifyPlan = (p) => {
+    const resolvedAccess = getPlanDetails(p.name, p)
     setEditMode(true)
     setPlanId(p.id)
     setPlanName(p.name)
-    setPlanPrice(p.price)
+    setPlanPrice(String(p.price))
     setBillingCycle(p.cycleId || '3_MONTHS')
     setDurationDays(p.durationDays || 90)
-    setPlanLimit(p.tableLimit)
+    setPlanLimit(String(p.tableLimit || 9999))
+    setMenuItemLimit(String(p.menuItemLimit || resolvedAccess.menuItemLimit || 9999))
     setPlanDesc(p.desc || '')
+    setPlanFeaturesText((p.features || defaultPlans[0].features).join('\n'))
+    setCrmUnlocked(Boolean(resolvedAccess.crmUnlocked))
+    setAdvancedAnalytics(Boolean(resolvedAccess.advancedAnalytics))
     setIsPopular(Boolean(p.popular))
     setDialogOpen(true)
   }
@@ -260,13 +586,19 @@ export default function AdminPlansPage() {
       toast.error('Cannot Delete Sole Plan', { description: 'At least one active plan must remain configured.' })
       return
     }
-    setPlans(remaining)
     try {
-      await supabase.from('subscription_plans').delete().eq('id', id)
+      const adminUser = await ensureAdminSession()
+      if (!adminUser) {
+        toast.error('Admin Session Required', { description: 'Please sign in as Platform Admin to delete plans.' })
+        return
+      }
+      const { error } = await supabase.from('subscription_plans').delete().eq('id', id)
+      if (error) throw error
+      setPlans(remaining)
+      toast.success('Subscription Tier Deleted', { description: `Plan ID ${id} removed from Supabase.` })
     } catch (err) {
-      console.warn('Supabase plan delete fallback:', err)
+      toast.error('Failed to Delete Plan', { description: err?.message || 'Check admin permissions and retry.' })
     }
-    toast.success('Subscription Tier Deleted', { description: `Plan ID ${id} removed.` })
   }
 
   const handleSave = async () => {
@@ -275,11 +607,40 @@ export default function AdminPlansPage() {
       return
     }
 
-    const priceNum = parseInt(planPrice)
-    const durationNum = parseInt(durationDays) || 90
-    const encodedDescription = encodePlanDescription(planDesc, billingCycle, durationNum)
+    const priceNum = parseInt(planPrice, 10)
+    const durationNum = parseInt(durationDays, 10) || 90
+    const tableNum = parseInt(planLimit, 10) || 9999
+    const menuNum = parseInt(menuItemLimit, 10) || 9999
+    const encodedDescription = encodePlanDescription(planDesc, billingCycle, durationNum, {
+      crmUnlocked,
+      advancedAnalytics,
+    })
+
+    const parsedFeatures = planFeaturesText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
 
     const cycleMeta = BILLING_CYCLES[billingCycle] || BILLING_CYCLES['3_MONTHS']
+    const existingPlan = editMode ? plans.find((p) => p.id === planId) : null
+    const rawFeatures =
+      parsedFeatures.length > 0
+        ? parsedFeatures
+        : existingPlan?.features?.length > 0
+        ? existingPlan.features
+        : defaultPlans[0].features
+
+    // Keep "Up to X Tables" feature bullet automatically in sync with Table Limit
+    const finalFeatures = rawFeatures.map((line) => {
+      if (/^up to \d+ tables?$/i.test(line.trim())) {
+        return tableNum >= 9999 ? 'Unlimited Tables' : `Up to ${tableNum} Tables`
+      }
+      if (/^up to \d+ menu items?$/i.test(line.trim())) {
+        return menuNum >= 9999 ? 'Unlimited Menu Items' : `Up to ${menuNum} Menu Items`
+      }
+      return line
+    })
+
     const newObj = {
       id: planId,
       name: planName,
@@ -289,40 +650,55 @@ export default function AdminPlansPage() {
       cycle: cycleMeta,
       unitText: cycleMeta.unitText,
       monthlyEquivalent: Math.round(priceNum / Math.max(1, durationNum / 30)),
-      tableLimit: parseInt(planLimit),
-      menuItemLimit: 9999,
-      color: 'indigo',
+      tableLimit: tableNum,
+      menuItemLimit: menuNum,
+      crmUnlocked,
+      advancedAnalytics,
+      color: existingPlan?.color || 'indigo',
       desc: planDesc || 'Complete operating system with unlimited tables and menu items.',
       popular: isPopular,
-      features: defaultPlans[0].features
+      features: finalFeatures,
+      isUnsynced: false,
+    }
+
+    try {
+      const adminUser = await ensureAdminSession()
+      if (!adminUser) {
+        toast.error('Admin Session Required', { description: 'Please sign in as Platform Admin to save changes.' })
+        return
+      }
+      const { error } = await supabase.from('subscription_plans').upsert({
+        id: planId,
+        name: planName,
+        price: priceNum,
+        table_limit: tableNum,
+        menu_item_limit: menuNum,
+        duration_days: durationNum,
+        description: encodedDescription,
+        features: finalFeatures,
+        color: newObj.color,
+        popular: isPopular,
+        active: true,
+      })
+      if (error) throw error
+    } catch (err) {
+      toast.error('Failed to Save Plan to Supabase', {
+        description: err?.message || 'Check admin permissions and retry.',
+      })
+      return
     }
 
     let updated = [...plans]
     if (editMode) {
-      updated = updated.map(p => p.id === planId ? { ...p, ...newObj } : p)
+      updated = updated.map((p) => (p.id === planId ? { ...p, ...newObj } : p))
     } else {
       updated.push(newObj)
     }
     setPlans(updated)
 
-    try {
-      await supabase.from('subscription_plans').upsert({
-        id: planId,
-        name: planName,
-        price: priceNum,
-        table_limit: parseInt(planLimit),
-        description: encodedDescription,
-        features: newObj.features,
-        color: newObj.color,
-        popular: isPopular
-      })
-    } catch (err) {
-      console.warn('Supabase plan save fallback:', err)
-    }
-
     setDialogOpen(false)
     toast.success(editMode ? 'Tier Architecture Updated' : 'New Subscription Tier Provisioned', {
-      description: `${planName} (₹${priceNum} ${cycleMeta.unitText}) saved globally.`
+      description: `${planName} (₹${priceNum} ${cycleMeta.unitText}) saved directly to Supabase.`,
     })
   }
 
@@ -395,274 +771,376 @@ export default function AdminPlansPage() {
         </div>
       </div>
 
-      {/* ─── 📊 SHADCN STUDIO KPI BENTO MATRIX ──────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Total Active Subscribers */}
-        <Card className="rounded-2xl border border-slate-200/90 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all">
-          <div className="p-5 space-y-2">
+      {/* ─── 📊 SHADCN STUDIO COMPACT KPI STRIP ──────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Card className="rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xs hover:shadow-sm transition-all overflow-hidden">
+          <div className="h-0.5 w-full bg-gradient-to-r from-blue-500 to-indigo-500" />
+          <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                 Active Subscribers
               </span>
-              <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                <Store className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <Store className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tracking-tight">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums tracking-tight">
                 {totalActiveSubs}
               </span>
-              <span className="text-xs font-bold text-slate-400">active stores</span>
+              <span className="text-[11px] font-semibold text-slate-400">stores</span>
             </div>
-            <p className="text-[11px] font-medium text-amber-600 flex items-center gap-1.5 pt-1">
-              <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span>{totalExpiredSubs > 0 ? `${totalExpiredSubs} Expired (Awaiting Renewal)` : `${activeMerchantsCount} Stores Provisioned`}</span>
+            <p className="text-[10.5px] font-semibold text-amber-600 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span className="truncate">
+                {totalExpiredSubs > 0 ? `${totalExpiredSubs} Expired / Due` : `${activeMerchantsCount} Provisioned`}
+              </span>
             </p>
-          </div>
+          </CardContent>
         </Card>
 
-        {/* Metric 2: Live Platform Revenue */}
-        <Card className="rounded-2xl border border-slate-200/90 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all">
-          <div className="p-5 space-y-2">
+        <Card className="rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xs hover:shadow-sm transition-all overflow-hidden">
+          <div className="h-0.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500" />
+          <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Platform Revenue Yield
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                Platform Yield
               </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <TrendingUp className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <TrendingUp className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tracking-tight">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums tracking-tight">
                 ₹{totalMRR.toLocaleString('en-IN')}
               </span>
             </div>
-            <p className="text-[11px] font-medium text-slate-500 flex items-center gap-1 pt-1 font-semibold">
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-              <span>{totalActiveSubs === 0 ? 'Awaiting renewals to accrue yield' : 'Active Billing Run-Rate'}</span>
+            <p className="text-[10.5px] font-semibold text-emerald-600 flex items-center gap-1">
+              <ArrowUpRight className="w-3 h-3" />
+              <span>{totalActiveSubs === 0 ? 'Awaiting renewals' : 'Active billing run-rate'}</span>
             </p>
-          </div>
+          </CardContent>
         </Card>
 
-        {/* Metric 3: Active Cadence Diversity */}
-        <Card className="rounded-2xl border border-slate-200/90 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all">
-          <div className="p-5 space-y-2">
+        <Card className="rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xs hover:shadow-sm transition-all overflow-hidden">
+          <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 to-violet-500" />
+          <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Billing Cycles Supported
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                Billing Cadences
               </span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                <Calendar className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <Calendar className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-black text-slate-900 tracking-tight">
-                4 Cycles
-              </span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-black text-slate-900 tracking-tight">4 Cycles</span>
             </div>
-            <p className="text-[11px] font-medium text-indigo-600 flex items-center gap-1 pt-1 font-semibold">
-              <Sparkles className="w-3 h-3" />
-              <span>1mo &bull; 3mo &bull; 6mo &bull; Annual</span>
+            <p className="text-[10.5px] font-medium text-slate-500">
+              1mo • 3mo • 6mo • Annual
             </p>
-          </div>
+          </CardContent>
         </Card>
 
-        {/* Metric 4: Active Tiers Deployed */}
-        <Card className="rounded-2xl border border-slate-200/90 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all">
-          <div className="p-5 space-y-2">
+        <Card className="rounded-2xl border border-slate-200/80 bg-white/95 shadow-2xs hover:shadow-sm transition-all overflow-hidden">
+          <div className="h-0.5 w-full bg-gradient-to-r from-purple-500 to-pink-500" />
+          <CardContent className="p-4 space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
                 Commercial Tiers
               </span>
-              <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                <Layers className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                <Layers className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tracking-tight">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-2xl font-black text-slate-900 tabular-nums tracking-tight">
                 {plans.length}
               </span>
-              <span className="text-xs font-bold text-slate-400">deployed</span>
+              <span className="text-[11px] font-semibold text-slate-400">deployed</span>
             </div>
-            <p className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 pt-1">
-              <Check className="w-3 h-3 text-emerald-600 stroke-[3px]" />
-              <span>Configured & Synced</span>
+            <p className="text-[10.5px] font-semibold text-emerald-600 flex items-center gap-1">
+              <Check className="w-3 h-3 stroke-[3px]" />
+              <span>Synced with storefront</span>
             </p>
-          </div>
+          </CardContent>
         </Card>
       </div>
 
-      {/* ─── 📦 MULTI-CYCLE SUBSCRIPTION PLANS GRID ─────────────────── */}
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      {/* ─── 📦 SHADCN STUDIO LUXURY PLANS CATALOG ─────────────────── */}
+      <div className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
               Configured Commercial Plans ({plans.length})
             </h2>
             <p className="text-xs text-slate-500">
-              Each plan automatically calculates merchant license expiry upon payment verification based on its cycle days.
+              Compact multi-cadence catalog synced live to public checkout &amp; merchant workspace entitlements.
             </p>
           </div>
 
-          <Button 
-            onClick={openNewPlan}
-            size="sm"
-            variant="outline"
-            className="h-8.5 px-3 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer flex items-center gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Plan</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Tabs value={cycleFilter} onValueChange={setCycleFilter}>
+              <TabsList className="h-9 bg-slate-100/90 border border-slate-200/80 p-1 rounded-xl">
+                <TabsTrigger value="ALL" className="text-[11px] font-bold rounded-lg px-2.5 h-7">
+                  All ({plans.length})
+                </TabsTrigger>
+                <TabsTrigger value="MONTHLY" className="text-[11px] font-bold rounded-lg px-2.5 h-7">
+                  Monthly ({plans.filter(x => x.cycleId === 'MONTHLY').length})
+                </TabsTrigger>
+                <TabsTrigger value="3_MONTHS" className="text-[11px] font-bold rounded-lg px-2.5 h-7">
+                  Quarterly ({plans.filter(x => x.cycleId === '3_MONTHS').length})
+                </TabsTrigger>
+                <TabsTrigger value="ANNUALLY" className="text-[11px] font-bold rounded-lg px-2.5 h-7">
+                  Annual ({plans.filter(x => x.cycleId === 'ANNUALLY').length})
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <Button
+              onClick={syncCatalogToDb}
+              size="sm"
+              variant="outline"
+              className="h-9 px-3 rounded-xl border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sync All Plans</span>
+            </Button>
+            <Button 
+              onClick={openNewPlan}
+              size="sm"
+              variant="outline"
+              className="h-9 px-3 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Plan</span>
+            </Button>
+          </div>
         </div>
 
-        <div className={`grid gap-6 items-stretch ${
-          plans.length === 1 
-            ? 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto' 
-            : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-        }`}>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
           <AnimatePresence>
-            {plans.map((p, idx) => {
-              const metrics = liveMetrics[p.id] || { subscribers: 0, mrr: 0 }
+            {plans
+              .filter((p) => cycleFilter === 'ALL' || p.cycleId === cycleFilter)
+              .map((p, idx) => {
+              const metrics = liveMetrics[p.id] || { subscribers: 0, mrr: 0, expiredCount: 0 }
               const isPop = p.popular
+              const isWelcome = p.id === 'PLN-UNLIMITED'
               const cycleMeta = BILLING_CYCLES[p.cycleId] || BILLING_CYCLES['3_MONTHS']
+              const effectiveMo = p.monthlyEquivalent || Math.round(p.price / Math.max(1, p.durationDays / 30))
 
               return (
                 <motion.div
                   key={p.id}
-                  initial={{ opacity: 0, y: 15 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, delay: idx * 0.05 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.18, delay: idx * 0.03 }}
                   className="flex flex-col h-full"
                 >
-                  <Card className={`rounded-3xl bg-white shadow-xs flex flex-col justify-between h-full hover:shadow-lg transition-all relative overflow-hidden group ${
-                    isPop 
-                      ? 'border-2 border-indigo-500/80 ring-4 ring-indigo-500/10' 
-                      : 'border border-slate-200/90 hover:border-slate-300'
-                  }`}>
-                    
-                    {/* Top Popular Ribbon */}
-                    {isPop && (
-                      <div className="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-600 text-white text-[10px] font-extrabold uppercase tracking-widest text-center py-1.5 flex items-center justify-center gap-1.5 shadow-xs">
-                        <Star className="w-3 h-3 fill-amber-300 text-amber-300" />
-                        <span>MOST POPULAR CHOICE</span>
-                      </div>
-                    )}
+                  <Card
+                    className={`rounded-2xl flex flex-col justify-between h-full transition-all relative overflow-hidden group ${
+                      isWelcome
+                        ? 'bg-gradient-to-b from-slate-950 via-[#0C1229] to-[#0A0F24] text-white border border-indigo-500/40 shadow-lg shadow-indigo-950/20'
+                        : isPop
+                        ? 'bg-white border-2 border-indigo-500/75 shadow-sm ring-2 ring-indigo-500/10'
+                        : 'bg-white border border-slate-200/90 shadow-2xs hover:border-slate-300 hover:shadow-sm'
+                    }`}
+                  >
+                    {/* Top Hairline Accent */}
+                    <div
+                      className={`h-1 w-full ${
+                        isWelcome
+                          ? 'bg-gradient-to-r from-amber-400 via-indigo-400 to-blue-500'
+                          : isPop
+                          ? 'bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600'
+                          : 'bg-slate-200/80'
+                      }`}
+                    />
 
-                    <div className="p-6 space-y-5 flex-1">
-                      
-                      {/* Header with Badges */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-black text-slate-900 group-hover:text-indigo-600 transition-colors">
-                              {p.name}
-                            </h3>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <Badge className="bg-slate-100 text-slate-700 border-slate-200 font-mono text-[9px] font-bold">
-                              {p.id}
-                            </Badge>
-                            <Badge className={`text-[10px] font-bold border ${cycleMeta.badgeColor}`}>
-                              <Calendar className="w-3 h-3 mr-1" />
-                              {cycleMeta.label} ({p.durationDays}d)
-                            </Badge>
-                          </div>
-                        </div>
-
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                          {p.tableLimit >= 9999 ? '∞ Tables' : `${p.tableLimit} Tbls`}
-                        </span>
-                      </div>
-
-                      {/* Description */}
-                      <p className="text-xs text-slate-500 font-medium line-clamp-2 leading-relaxed">
-                        {p.desc}
-                      </p>
-
-                      {/* Price & Cadence Box */}
-                      <div className="p-4 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-1.5">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-lg font-bold text-slate-400">₹</span>
-                          <span className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-                            {p.price.toLocaleString('en-IN')}
-                          </span>
-                          <span className="text-xs font-bold text-slate-500 ml-1">
-                            {p.unitText || cycleMeta.unitText}
-                          </span>
-                        </div>
-                        
-                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-200/60">
-                          <span className="font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
-                            ₹{p.monthlyEquivalent || Math.round(p.price / Math.max(1, p.durationDays / 30))}/mo effective
-                          </span>
-                          <span className="font-semibold text-slate-400">
-                            {p.durationDays} Days License
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Live Telemetry Stats */}
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                          <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Subscribers</span>
-                          <p className="text-base font-black text-slate-900 mt-0.5">{metrics.subscribers} Stores</p>
-                          {metrics.expiredCount > 0 && (
-                            <span className="text-[9px] font-bold text-amber-600 block mt-0.5">
-                              {metrics.expiredCount} Expired / Due
-                            </span>
-                          )}
-                        </div>
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                          <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block">Live Yield</span>
-                          <p className="text-base font-black text-indigo-600 mt-0.5">₹{metrics.mrr.toLocaleString('en-IN')}</p>
-                          <span className="text-[9px] font-semibold text-slate-400 block mt-0.5">
-                            {metrics.subscribers === 0 ? '₹0 Active MRR' : `${metrics.subscribers} Paid`}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Features Matrix Preview */}
-                      <div className="space-y-2 pt-1 border-t border-slate-100">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Included Modules ({p.features?.length || 10})
-                        </span>
-                        <div className="space-y-1.5">
-                          {(p.features || defaultPlans[0].features).slice(0, 5).map((f, fi) => (
-                            <div key={fi} className="flex items-center gap-2 text-xs text-slate-700">
-                              <div className="w-4 h-4 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center shrink-0">
-                                <Check className="w-2.5 h-2.5 stroke-[3px]" />
-                              </div>
-                              <span className="font-medium truncate">{f}</span>
+                    <CardContent className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3.5">
+                      {/* Header */}
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h3
+                                className={`text-base font-black tracking-tight truncate ${
+                                  isWelcome ? 'text-white' : 'text-slate-900'
+                                }`}
+                              >
+                                {p.name}
+                              </h3>
+                              {isWelcome && (
+                                <Badge className="bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[9px] font-extrabold px-1.5 py-0">
+                                  1x Welcome
+                                </Badge>
+                              )}
+                              {isPop && !isWelcome && (
+                                <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-extrabold px-1.5 py-0">
+                                  Popular
+                                </Badge>
+                              )}
                             </div>
-                          ))}
-                          {(p.features?.length || 10) > 5 && (
-                            <p className="text-[10px] font-bold text-indigo-600 pl-6">
-                              + {p.features.length - 5} more capabilities included
+                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <span
+                                className={`font-mono text-[9.5px] font-bold px-1.5 py-0.5 rounded ${
+                                  isWelcome
+                                    ? 'bg-white/10 text-slate-300'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {p.id}
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                  isWelcome
+                                    ? 'bg-indigo-500/20 text-indigo-200'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {cycleMeta.label} • {p.durationDays}d
+                              </span>
+                              {p.isUnsynced && (
+                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                                  Template
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 border ${
+                              isWelcome
+                                ? 'bg-white/10 text-white border-white/15'
+                                : 'bg-slate-50 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {p.tableLimit >= 9999 ? '∞ Tables' : `${p.tableLimit} Tbls`}
+                          </span>
+                        </div>
+
+                        <p
+                          className={`text-[11.5px] line-clamp-1 leading-snug ${
+                            isWelcome ? 'text-slate-300' : 'text-slate-500'
+                          }`}
+                        >
+                          {p.desc}
+                        </p>
+                      </div>
+
+                      {/* Combined Luxury Price + Live Telemetry Bento Strip */}
+                      <div
+                        className={`rounded-xl p-3 grid grid-cols-12 gap-2 items-center border ${
+                          isWelcome
+                            ? 'bg-white/[0.06] border-white/10'
+                            : 'bg-slate-50/90 border-slate-200/70'
+                        }`}
+                      >
+                        <div className="col-span-7">
+                          <div className="flex items-baseline gap-1">
+                            <span
+                              className={`text-2xl font-black tabular-nums tracking-tight ${
+                                isWelcome ? 'text-white' : 'text-slate-900'
+                              }`}
+                            >
+                              ₹{p.price.toLocaleString('en-IN')}
+                            </span>
+                            <span
+                              className={`text-[10.5px] font-semibold ${
+                                isWelcome ? 'text-slate-400' : 'text-slate-500'
+                              }`}
+                            >
+                              {p.unitText || cycleMeta.unitText}
+                            </span>
+                          </div>
+                          <span
+                            className={`inline-block mt-0.5 text-[10px] font-bold ${
+                              isWelcome ? 'text-indigo-300' : 'text-indigo-600'
+                            }`}
+                          >
+                            ₹{effectiveMo.toLocaleString('en-IN')}/mo effective
+                          </span>
+                        </div>
+
+                        <div
+                          className={`col-span-5 text-right pl-2 border-l ${
+                            isWelcome ? 'border-white/10' : 'border-slate-200/80'
+                          }`}
+                        >
+                          <p
+                            className={`text-xs font-black tabular-nums ${
+                              isWelcome ? 'text-emerald-300' : 'text-slate-900'
+                            }`}
+                          >
+                            {metrics.subscribers} {metrics.subscribers === 1 ? 'Store' : 'Stores'}
+                          </p>
+                          <p
+                            className={`text-[11px] font-extrabold tabular-nums ${
+                              isWelcome ? 'text-indigo-200' : 'text-indigo-600'
+                            }`}
+                          >
+                            ₹{metrics.mrr.toLocaleString('en-IN')} Yield
+                          </p>
+                          {metrics.expiredCount > 0 && (
+                            <p className="text-[9.5px] font-bold text-amber-500">
+                              {metrics.expiredCount} Due
                             </p>
                           )}
                         </div>
                       </div>
 
-                    </div>
+                      {/* Compact Capabilities Preview (Max 4 lines so card fits cleanly) */}
+                      <div className="space-y-1.5">
+                        {(p.features || defaultPlans[0].features).slice(0, 4).map((f, fi) => (
+                          <div
+                            key={fi}
+                            className={`flex items-center gap-2 text-[11.5px] ${
+                              isWelcome ? 'text-slate-200' : 'text-slate-600'
+                            }`}
+                          >
+                            <Check
+                              className={`w-3.5 h-3.5 shrink-0 stroke-[2.5px] ${
+                                isWelcome ? 'text-emerald-400' : 'text-emerald-600'
+                              }`}
+                            />
+                            <span className="font-medium truncate">{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
 
-                    {/* Actions Footer */}
-                    <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
-                      <Button 
+                    <Separator className={isWelcome ? 'bg-white/10' : 'bg-slate-100'} />
+
+                    {/* Compact Actions Footer */}
+                    <div
+                      className={`px-4 py-2.5 flex items-center justify-between gap-2 ${
+                        isWelcome ? 'bg-white/[0.03]' : 'bg-slate-50/60'
+                      }`}
+                    >
+                      <Button
                         onClick={() => openModifyPlan(p)}
-                        variant="outline"
+                        variant={isWelcome ? 'secondary' : 'outline'}
                         size="sm"
-                        className="flex-1 h-9 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                        className={`flex-1 h-8 rounded-lg text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 ${
+                          isWelcome
+                            ? 'bg-white/10 hover:bg-white/20 text-white border border-white/15'
+                            : 'border-slate-200 text-slate-700 hover:bg-slate-100'
+                        }`}
                       >
-                        <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                        <Edit3 className="w-3 h-3" />
                         <span>Edit Tier</span>
                       </Button>
 
-                      <Button 
+                      <Button
                         onClick={() => handleDelete(p.id)}
                         variant="ghost"
                         size="sm"
-                        className="h-9 w-9 p-0 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        className={`h-8 w-8 p-0 rounded-lg cursor-pointer ${
+                          isWelcome
+                            ? 'text-rose-300 hover:bg-rose-500/20 hover:text-rose-200'
+                            : 'text-rose-600 hover:bg-rose-50'
+                        }`}
                         title="Delete Plan"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -878,7 +1356,19 @@ export default function AdminPlansPage() {
                   placeholder="9999 for unlimited"
                   className="h-10 text-xs font-mono font-bold rounded-xl border-slate-200"
                 />
-                <span className="text-[10px] text-slate-400 block">Use 9999 for unlimited tables</span>
+                <span className="text-[10px] text-slate-400 block">9999 = unlimited tables</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">Menu Item Limit</label>
+                <Input 
+                  type="number"
+                  value={menuItemLimit}
+                  onChange={e => setMenuItemLimit(e.target.value)}
+                  placeholder="9999 for unlimited"
+                  className="h-10 text-xs font-mono font-bold rounded-xl border-slate-200"
+                />
+                <span className="text-[10px] text-slate-400 block">9999 = unlimited menu items</span>
               </div>
             </div>
 
@@ -893,8 +1383,51 @@ export default function AdminPlansPage() {
               />
             </div>
 
-            {/* 5. Highlight as Most Popular Toggle */}
-            <div className="pt-2 flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+            {/* 5. Included Features (1 per line) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Included Features (One per line — shown on Website &amp; Admin)
+              </label>
+              <Textarea
+                value={planFeaturesText}
+                onChange={e => setPlanFeaturesText(e.target.value)}
+                rows={4}
+                placeholder={"Up to 10 Tables\nDigital QR Menu\nKitchen Display System (KDS)"}
+                className="text-xs rounded-xl border-slate-200 leading-relaxed"
+              />
+            </div>
+
+            {/* 6. Dashboard Module Entitlements */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">Customer CRM</span>
+                  <span className="text-[10px] text-slate-500">Unlock CRM tab in Dashboard</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={crmUnlocked}
+                  onChange={e => setCrmUnlocked(e.target.checked)}
+                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
+                />
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                <div>
+                  <span className="text-xs font-bold text-slate-900 block">AI Analytics</span>
+                  <span className="text-[10px] text-slate-500">Unlock Analytics tab in Dashboard</span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={advancedAnalytics}
+                  onChange={e => setAdvancedAnalytics(e.target.checked)}
+                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
+                />
+              </label>
+            </div>
+
+            {/* 7. Highlight as Most Popular Toggle */}
+            <div className="pt-1 flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-slate-900 block flex items-center gap-1.5">
                   <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />

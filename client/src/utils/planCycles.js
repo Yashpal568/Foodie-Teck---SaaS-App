@@ -46,17 +46,33 @@ export const BILLING_CYCLES = {
   }
 }
 
+export function parsePlanAccess(desc = '') {
+  const match = String(desc || '').match(/\[ACCESS:([^\]]+)\]/i)
+  if (!match) return { crmUnlocked: null, advancedAnalytics: null }
+  const parts = match[1].split(',')
+  let crmUnlocked = null
+  let advancedAnalytics = null
+  parts.forEach((part) => {
+    const [k, v] = part.split('=').map((s) => s.trim().toLowerCase())
+    if (k === 'crm') crmUnlocked = v === '1' || v === 'true'
+    if (k === 'analytics') advancedAnalytics = v === '1' || v === 'true'
+  })
+  return { crmUnlocked, advancedAnalytics }
+}
+
 export function parsePlanCycle(plan = {}) {
   const desc = plan.description || plan.desc || ''
   const name = (plan.name || '').toLowerCase()
   const price = Number(plan.price || 0)
+  const access = parsePlanAccess(desc)
+  const descWithoutAccess = desc.replace(/\[ACCESS:[^\]]+\]/gi, '').trim()
   
   // 1. Check for explicit embedded tag: [CYCLE:<CADENCE>:<DAYS>]
-  const match = desc.match(/\[CYCLE:([A-Z0-9_]+):?(\d+)?\]/i)
+  const match = descWithoutAccess.match(/\[CYCLE:([A-Z0-9_]+):?(\d+)?\]/i)
   if (match) {
     const rawCycle = match[1].toUpperCase()
     const rawDays = match[2] ? parseInt(match[2]) : null
-    const cleanDesc = desc.replace(/\[CYCLE:[A-Z0-9_]+:?\d*\]/i, '').trim()
+    const cleanDesc = descWithoutAccess.replace(/\[CYCLE:[A-Z0-9_]+:?\d*\]/i, '').trim()
     const cycleMeta = BILLING_CYCLES[rawCycle] || BILLING_CYCLES['3_MONTHS']
     const durationDays = rawDays || cycleMeta.durationDays
     
@@ -66,7 +82,8 @@ export function parsePlanCycle(plan = {}) {
       durationDays: durationDays,
       cleanDescription: cleanDesc,
       unitText: cycleMeta.unitText,
-      monthlyEquivalent: Math.round(price / Math.max(1, durationDays / 30))
+      monthlyEquivalent: Math.round(price / Math.max(1, durationDays / 30)),
+      ...access,
     }
   }
 
@@ -74,16 +91,16 @@ export function parsePlanCycle(plan = {}) {
   let cycleKey = '3_MONTHS'
   let durationDays = 90
 
-  if (name.includes('year') || name.includes('annual') || desc.toLowerCase().includes('annual')) {
+  if (name.includes('year') || name.includes('annual') || descWithoutAccess.toLowerCase().includes('annual')) {
     cycleKey = 'ANNUALLY'
     durationDays = 365
   } else if (name.includes('6 month') || name.includes('semi-annual') || name.includes('half')) {
     cycleKey = '6_MONTHS'
     durationDays = 180
-  } else if (name.includes('3 month') || name.includes('quarter') || desc.toLowerCase().includes('3-month')) {
+  } else if (name.includes('3 month') || name.includes('quarter') || descWithoutAccess.toLowerCase().includes('3-month')) {
     cycleKey = '3_MONTHS'
     durationDays = 90
-  } else if (name.includes('month') || desc.toLowerCase().includes('monthly')) {
+  } else if (name.includes('month') || descWithoutAccess.toLowerCase().includes('monthly')) {
     cycleKey = 'MONTHLY'
     durationDays = 30
   }
@@ -93,13 +110,21 @@ export function parsePlanCycle(plan = {}) {
     cycleId: cycleKey,
     cycle: cycleMeta,
     durationDays: durationDays,
-    cleanDescription: desc,
+    cleanDescription: descWithoutAccess,
     unitText: cycleMeta.unitText,
-    monthlyEquivalent: Math.round(price / Math.max(1, durationDays / 30))
+    monthlyEquivalent: Math.round(price / Math.max(1, durationDays / 30)),
+    ...access,
   }
 }
 
-export function encodePlanDescription(cleanDesc, cycleId, durationDays) {
-  const sanitized = (cleanDesc || '').replace(/\[CYCLE:[A-Z0-9_]+:?\d*\]/i, '').trim()
-  return `${sanitized} [CYCLE:${cycleId}:${durationDays}]`.trim()
+export function encodePlanDescription(cleanDesc, cycleId, durationDays, access = null) {
+  const sanitized = (cleanDesc || '')
+    .replace(/\[CYCLE:[A-Z0-9_]+:?\d*\]/gi, '')
+    .replace(/\[ACCESS:[^\]]+\]/gi, '')
+    .trim()
+  const accessTag =
+    access && typeof access === 'object'
+      ? ` [ACCESS:crm=${access.crmUnlocked ? 1 : 0},analytics=${access.advancedAnalytics ? 1 : 0}]`
+      : ''
+  return `${sanitized} [CYCLE:${cycleId}:${durationDays}]${accessTag}`.trim()
 }

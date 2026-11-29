@@ -31,7 +31,8 @@ import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge'
 import { currencies } from '@/components/ui/currency-selector'
 import { toast } from 'sonner'
-import { uploadToCloudinary } from '@/services/cloudinary.service'
+import { uploadToCloudinaryWithMeta } from '@/services/cloudinary.service'
+import { recordRestaurantUpload } from '@/services/uploadMetadata.service'
 
 // High-resolution curated culinary food presets (Verified Food Photos)
 const FOOD_IMAGE_PRESETS = [
@@ -134,10 +135,30 @@ export default function MenuItemForm({ item = null, onSave, onCancel, currency =
 
           // Upload directly to Cloudinary CDN
           try {
-            const cdnUrl = await uploadToCloudinary(compressedDataUrl, 'servora_menu')
+            const tenantId = typeof window !== 'undefined' ? sessionStorage.getItem('servora_restaurant_id') : null
+            const meta = await uploadToCloudinaryWithMeta(compressedDataUrl, 'servora_menu', tenantId, {
+              originalFilename: file.name,
+              mimeType: file.type || 'image/jpeg',
+              fileSize: file.size || 0
+            })
+            const cdnUrl = meta?.secureUrl
             if (cdnUrl) {
               setFormData(prev => ({ ...prev, photo: cdnUrl }))
               setImagePreview(cdnUrl)
+              if (tenantId) {
+                await recordRestaurantUpload({
+                  restaurantId: tenantId,
+                  category: 'Menu Item',
+                  fileUrl: cdnUrl,
+                  storagePath: meta.storagePath,
+                  publicId: meta.publicId,
+                  originalFilename: meta.originalFilename,
+                  mimeType: meta.mimeType,
+                  fileSize: meta.fileSize,
+                  storageProvider: meta.storageProvider,
+                  replaceExistingActive: false
+                })
+              }
             } else {
               setFormData(prev => ({ ...prev, photo: compressedDataUrl }))
             }

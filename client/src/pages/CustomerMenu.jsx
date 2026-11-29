@@ -673,8 +673,11 @@ export default function CustomerMenu() {
           setMenuItems([]);
         }
 
-        // 2. Load GST Config from Supabase
-        const gst = rescuedGst || bootstrap?.gst || (await fetchGstSettings(effectiveId));
+        // 2. Load GST Config from Supabase (or local demo sandbox config)
+        const isDemoMenu = effectiveId === "demo-merchant" || effectiveId === "demo" || effectiveId === "guest";
+        const gst = isDemoMenu
+          ? await fetchGstSettings(effectiveId)
+          : (rescuedGst || bootstrap?.gst || (await fetchGstSettings(effectiveId)));
         if (gst && gst.enabled && Number(gst.rate) > 0) {
           setGstRate(Number(gst.rate));
           setGstLabel(gst.label || "GST");

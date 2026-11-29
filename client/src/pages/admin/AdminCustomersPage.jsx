@@ -20,10 +20,12 @@ import {
   X,
   BellRing,
   Send,
-  Mail
+  Mail,
+  Eye
 } from 'lucide-react'
 import { sendSubscriptionExpiryEmail } from '@/services/email.service'
 import { triggerPushNotification } from '@/lib/pushNotifications'
+import AdminRestaurantDetailsSheet from '@/components/admin/AdminRestaurantDetailsSheet'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -46,7 +48,7 @@ import {
 } from '@/components/ui/dialog'
 import { logAdminAction } from '@/lib/audit'
 import { supabase, ensureAdminSession } from '@/lib/adminSupabase'
-import { getAdminPlatformData } from '@/lib/adminDataService'
+import { getAdminPlatformData, computeRestaurantOnboarding } from '@/lib/adminDataService'
 import { toast } from 'sonner'
 
 export default function AdminCustomersPage() {
@@ -58,6 +60,8 @@ export default function AdminCustomersPage() {
   const [newBizEmail, setNewBizEmail] = useState('')
   const [newBizPass, setNewBizPass] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [realMapped, setRealMapped] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -90,18 +94,24 @@ export default function AdminCustomersPage() {
            ? Number(plan.price).toLocaleString('en-IN') 
            : (displayPlan === 'Enterprise' ? '4,999' : displayPlan === 'Professional' ? '2,499' : '999')
 
-         const daysRemaining = plan && plan.end_date ? Math.ceil((new Date(plan.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)) : 30
+         const daysRemaining = plan && plan.end_date ? Math.ceil((new Date(plan.end_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)) : null
          const qrs = qrCodes.filter(q => q.restaurant_id === r.id).length
+         const onboarding = computeRestaurantOnboarding(r, plan ? [plan] : [])
 
          return {
             id: r.id,
             email: r.email || 'N/A',
             name: r.business_name || r.name || 'Servora Merchant',
             owner: r.email || 'N/A',
+            phone: r.phone || '',
+            gstin: r.gstin || '',
             plan: displayPlan,
             amount: planPrice,
-            tables: qrs || 10,
-            daysRemaining: daysRemaining > 0 ? daysRemaining : 30,
+            tables: qrs,
+            daysRemaining: daysRemaining !== null ? daysRemaining : 0,
+            hasSubscription: Boolean(plan),
+            onboardingPct: onboarding.pct,
+            missingDocs: onboarding.pct < 100 || !r.gstin,
             status: r.status || 'Active',
             joined: new Date(r.created_at || Date.now()).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
          }
@@ -287,7 +297,12 @@ export default function AdminCustomersPage() {
     u.id?.toLowerCase().includes(search.toLowerCase())
   )
 
-  const filtered = searchMapped.filter(m => planFilter === 'All' || m.plan === planFilter)
+  const filtered = searchMapped.filter(m => {
+    if (planFilter === 'All') return true
+    if (planFilter === 'Missing Docs') return m.missingDocs
+    if (planFilter === 'Pending') return String(m.status || '').toUpperCase() === 'PENDING'
+    return m.plan === planFilter || m.plan.toLowerCase().includes(planFilter.toLowerCase())
+  })
 
   const activeCount = realMapped.filter(m => m.status === 'Active').length
   const totalTables = realMapped.reduce((sum, m) => sum + (m.tables || 0), 0)
@@ -469,8 +484,15 @@ export default function AdminCustomersPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-2 sm:p-2.5 rounded-2xl border border-slate-200/90 shadow-2xs">
         {/* Filter Pills */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1">
-          {['All', 'All-in-One Unlimited'].map(plan => {
-            const count = plan === 'All' ? realMapped.length : realMapped.filter(m => m.plan === plan || m.plan.toLowerCase().includes('unlimited')).length
+          {['All', 'Missing Docs', 'Pending', 'Starter', 'Professional', 'Enterprise'].map(plan => {
+            const count =
+              plan === 'All'
+                ? realMapped.length
+                : plan === 'Missing Docs'
+                ? realMapped.filter(m => m.missingDocs).length
+                : plan === 'Pending'
+                ? realMapped.filter(m => String(m.status || '').toUpperCase() === 'PENDING').length
+                : realMapped.filter(m => m.plan === plan || m.plan.toLowerCase().includes(plan.toLowerCase())).length
             return (
               <button
                 key={plan}
@@ -614,15 +636,40 @@ export default function AdminCustomersPage() {
 
                     {/* Actions */}
                     <td className="py-4 px-5 text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg hover:bg-slate-100 cursor-pointer">
-                            <MoreHorizontal className="h-4 w-4 text-slate-500" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5 shadow-lg border-slate-200 text-xs font-sans">
-                          <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
-                            Modify Plan
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedRestaurantId(m.id)
+                            setDetailsOpen(true)
+                          }}
+                          className="h-8 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:bg-slate-100 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Eye className="h-3.5 w-3.5 text-indigo-600" />
+                          <span>Details</span>
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg hover:bg-slate-100 cursor-pointer">
+                              <MoreHorizontal className="h-4 w-4 text-slate-500" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52 rounded-xl p-1.5 shadow-lg border-slate-200 text-xs font-sans">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedRestaurantId(m.id)
+                                setDetailsOpen(true)
+                              }}
+                              className="cursor-pointer rounded-lg font-semibold text-indigo-700 focus:text-indigo-800 focus:bg-indigo-50 flex items-center gap-2"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Full Profile &amp; Files</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator className="my-1 bg-slate-100" />
+                            <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
+                              Modify Plan
                           </DropdownMenuLabel>
                           <DropdownMenuItem onClick={() => morphMerchantPlan(m.owner, m.id, 'All-in-One Unlimited')} className="cursor-pointer rounded-lg font-medium">
                             Switch to All-in-One Unlimited (₹2,100 / 3mo)
@@ -646,7 +693,8 @@ export default function AdminCustomersPage() {
                             {m.status === 'Active' ? 'Suspend Merchant' : 'Restore Merchant'}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
-                      </DropdownMenu>
+                        </DropdownMenu>
+                      </div>
                     </td>
                   </motion.tr>
                 ))}
@@ -667,6 +715,12 @@ export default function AdminCustomersPage() {
           </div>
         )}
       </Card>
+
+      <AdminRestaurantDetailsSheet
+        restaurantId={selectedRestaurantId}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+      />
 
     </div>
   )

@@ -40,16 +40,16 @@ export default function SecuritySettings({
   const strength = getPasswordStrength(securityData.newPassword)
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in-50 duration-500">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 animate-in fade-in-50 duration-500">
       {/* 🔒 1. PASSWORD SECURITY & ROTATION CARD */}
-      <Card className="border border-slate-200/80 shadow-md rounded-[2rem] bg-white flex flex-col overflow-hidden">
-        <CardHeader className="px-6 sm:px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+      <Card className="border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow rounded-3xl bg-white flex flex-col overflow-hidden">
+        <CardHeader className="px-6 sm:px-8 py-6 border-b border-slate-100 bg-[#F4F7FB]/70">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-2xl flex items-center justify-center shadow-xs">
+            <div className="w-12 h-12 bg-[#3B4BFF]/10 text-[#3B4BFF] border border-[#3B4BFF]/20 rounded-2xl flex items-center justify-center shadow-xs shrink-0">
               <KeyRound className="w-6 h-6" />
             </div>
             <div>
-              <CardTitle className="text-lg font-black text-slate-900 tracking-tight">Master Password Security</CardTitle>
+              <CardTitle className="text-lg font-extrabold text-[#090D1F] tracking-tight">Master Password Security</CardTitle>
               <CardDescription className="text-xs text-slate-500 font-medium mt-0.5">
                 Rotate your restaurant console login credentials.
               </CardDescription>
@@ -128,23 +128,23 @@ export default function SecuritySettings({
           <Button 
             onClick={handlePasswordUpdate}
             disabled={isSaving || !securityData.newPassword || !securityData.confirmPassword}
-            className="w-full h-12 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs uppercase tracking-wider shadow-md hover:scale-[1.01] active:scale-98 transition-all cursor-pointer"
+            className="w-full h-12 rounded-xl bg-[#090D1F] hover:bg-[#131B3A] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:scale-[1.01] active:scale-98 transition-all cursor-pointer"
           >
-            {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2 text-amber-400" />}
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2 text-[#F5C45E]" />}
             {isSaving ? 'Synchronizing Password...' : 'Save & Deploy Password'}
           </Button>
         </CardFooter>
       </Card>
 
       {/* 🛡️ 2. TWO-FACTOR & ACCESS PROTECTION CARD */}
-      <Card className="border border-slate-200/80 shadow-md rounded-[2rem] bg-white overflow-hidden flex flex-col">
-        <CardHeader className="px-6 sm:px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+      <Card className="border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow rounded-3xl bg-white overflow-hidden flex flex-col">
+        <CardHeader className="px-6 sm:px-8 py-6 border-b border-slate-100 bg-[#F4F7FB]/70">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-2xl flex items-center justify-center shadow-xs">
+            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 border border-emerald-200/80 rounded-2xl flex items-center justify-center shadow-xs shrink-0">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <CardTitle className="text-lg font-black text-slate-900 tracking-tight">Active Cloud Protection</CardTitle>
+              <CardTitle className="text-lg font-extrabold text-[#090D1F] tracking-tight">Active Cloud Protection</CardTitle>
               <CardDescription className="text-xs text-slate-500 font-medium mt-0.5">
                 Hardware token & biometric authentication layers.
               </CardDescription>

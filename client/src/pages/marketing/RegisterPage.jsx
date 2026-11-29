@@ -19,6 +19,20 @@ import { Badge } from '@/components/ui/badge'
 import Logo from '@/components/ui/Logo'
 import { supabase } from '@/lib/supabase'
 
+const RESTAURANT_TYPES = ['Fine Dining', 'Quick Service', 'Bar & Lounge', 'Cafe']
+
+const getSafeAuthErrorMessage = (err) => {
+  const msg = String(err?.message || '').trim()
+  if (!msg) return 'Unable to complete registration right now. Please try again.'
+  if (/failed to fetch|network|fetch/i.test(msg)) {
+    return 'Network error while connecting to authentication server. Please check your connection and try again.'
+  }
+  if (/already registered|already exists|user already/i.test(msg)) {
+    return 'An account with this email already exists. Please sign in instead.'
+  }
+  return msg
+}
+
 export default function RegisterPage() {
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
@@ -26,7 +40,7 @@ export default function RegisterPage() {
     businessName: '',
     email: '',
     password: '',
-    restaurantType: 'fine-dining'
+    restaurantType: 'Fine Dining'
   })
 
   const [isInitializing, setIsInitializing] = useState(false)
@@ -44,120 +58,164 @@ export default function RegisterPage() {
   
   const strength = calculateStrength(formData.password)
 
+  const handleNextStep = () => {
+    const cleanBusinessName = formData.businessName.trim()
+    const cleanEmail = formData.email.trim().toLowerCase()
+    if (!cleanBusinessName || !cleanEmail) {
+      setError('Please enter your business name and email address to continue.')
+      return
+    }
+    setError(null)
+    setStep(2)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
-    if (!formData.businessName || !formData.email || (step === 2 && !formData.password)) {
+
+    const cleanBusinessName = formData.businessName.trim()
+    const cleanEmail = formData.email.trim().toLowerCase()
+    const selectedType = RESTAURANT_TYPES.includes(formData.restaurantType)
+      ? formData.restaurantType
+      : 'Fine Dining'
+
+    if (!cleanBusinessName || !cleanEmail || (step === 2 && !formData.password)) {
       setError('Please complete all fields to initialize your system.')
+      return
+    }
+
+    if (step === 1) {
+      handleNextStep()
+      return
+    }
+
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long.')
       return
     }
 
     setIsInitializing(true)
     setError(null)
-    
-    const statuses = [
-       "Allocating merchant nodes...",
-       "Constructing neural floor plan...",
-       "Synchronizing kitchen telemetry...",
-       "Securing administrative layer...",
-       "Finalizing merchant environment..."
-    ]
+    setInitStatus('Creating your merchant account...')
 
-    // Animate status messages
-    for (let i = 0; i < statuses.length - 1; i++) {
-       setInitStatus(statuses[i])
-       await new Promise(r => setTimeout(r, 700))
-    }
-    setInitStatus(statuses[statuses.length - 1])
-
-    // Ensure any previous merchant session is cleared before registering a new account
     try {
-      sessionStorage.removeItem('servora_restaurant_id')
-      await supabase.auth.signOut()
-    } catch {
-      // ignore signOut failure if no active session
-    }
-
-    // ── Real Supabase Auth ──
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
-      options: {
-        data: {
-          business_name: formData.businessName,
-          restaurant_type: formData.restaurantType
-        }
+      // Ensure any previous merchant session is cleared before registering a new account
+      try {
+        sessionStorage.removeItem('servora_restaurant_id')
+        await supabase.auth.signOut()
+      } catch {
+        // ignore signOut failure if no active session
       }
-    })
 
-    if (signUpError) {
-      setIsInitializing(false)
-      setError(signUpError.message) // Show exact Supabase error
-      return
-    }
+      // ── Real Supabase Auth ──
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: formData.password,
+        options: {
+          data: {
+            business_name: cleanBusinessName,
+            restaurant_type: selectedType
+          }
+        }
+      })
 
-    // If Supabase Email Confirmation is enabled, signUp returns a user with session=null.
-    // Do not attempt anon DB inserts under hardened RLS; prompt user to confirm their email first.
-    if (!data?.session || !data?.user) {
-      setIsInitializing(false)
-      setConfirmationEmail(formData.email.trim().toLowerCase())
-      return
-    }
-
-    // Ensure the merchant restaurant row exists under the authenticated user's owner_id
-    let { data: restaurant } = await supabase
-      .from('restaurants')
-      .select('*')
-      .eq('owner_id', data.user.id)
-      .maybeSingle()
-
-    if (!restaurant) {
-      const { data: restByEmail } = await supabase
-        .from('restaurants')
-        .select('*')
-        .eq('email', formData.email.toLowerCase())
-        .maybeSingle()
-      restaurant = restByEmail
-    }
-
-    if (!restaurant?.id) {
-      const { data: insertedRest, error: insertRestErr } = await supabase
-        .from('restaurants')
-        .insert({
-          owner_id: data.user.id,
-          business_name: formData.businessName.trim() || 'Servora Merchant',
-          email: formData.email.trim().toLowerCase(),
-          status: 'Pending',
-          created_at: new Date().toISOString()
-        })
-        .select('*')
-        .maybeSingle()
-
-      if (insertRestErr || !insertedRest?.id) {
-        setIsInitializing(false)
-        setError(insertRestErr?.message || 'Account created, but workspace provisioning failed. Please sign in to continue.')
+      if (signUpError) {
+        setError(getSafeAuthErrorMessage(signUpError))
         return
       }
-      restaurant = insertedRest
-    } else if (!restaurant.owner_id) {
-      await supabase
+
+      if (!data?.user) {
+        setError('Account creation did not return a valid user. Please try again.')
+        return
+      }
+
+      // When email confirmation is enabled, Supabase returns identities: [] for duplicate emails
+      if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError('An account with this email already exists. Please sign in instead.')
+        return
+      }
+
+      // If Supabase Email Confirmation is enabled, signUp returns a user with session=null.
+      // Do not attempt anon DB inserts under hardened RLS; prompt user to confirm their email first.
+      if (!data.session) {
+        setConfirmationEmail(cleanEmail)
+        return
+      }
+
+      setInitStatus('Provisioning your restaurant workspace...')
+
+      // Ensure the merchant restaurant row exists under the authenticated user's owner_id
+      let { data: restaurant, error: ownerLookupErr } = await supabase
         .from('restaurants')
-        .update({ owner_id: data.user.id })
-        .eq('id', restaurant.id)
-    }
+        .select('*')
+        .eq('owner_id', data.user.id)
+        .maybeSingle()
 
-    const restId = restaurant.id
-    try {
-      sessionStorage.setItem('servora_restaurant_id', restId)
-      sessionStorage.setItem(`servora_uuid_${formData.email.toLowerCase()}`, restId)
-    } catch {
-      // ignore storage failure
-    }
+      if (ownerLookupErr) {
+        setError('Account created, but workspace lookup failed. Please sign in to continue.')
+        return
+      }
 
-    setIsInitializing(false)
-    // Always move newly registered merchants to Plan Selection (/pricing),
-    // where selecting a plan opens the UPI Payment & UTR Verification flow directly.
-    navigate('/pricing')
+      if (!restaurant) {
+        const { data: restByEmail, error: emailLookupErr } = await supabase
+          .from('restaurants')
+          .select('*')
+          .eq('email', cleanEmail)
+          .maybeSingle()
+
+        if (!emailLookupErr && restByEmail && (!restByEmail.owner_id || restByEmail.owner_id === data.user.id)) {
+          restaurant = restByEmail
+        }
+      }
+
+      if (!restaurant?.id) {
+        const { data: insertedRest, error: insertRestErr } = await supabase
+          .from('restaurants')
+          .insert({
+            owner_id: data.user.id,
+            business_name: cleanBusinessName || 'Servora Merchant',
+            email: cleanEmail,
+            status: 'Pending',
+            created_at: new Date().toISOString()
+          })
+          .select('*')
+          .maybeSingle()
+
+        if (insertRestErr || !insertedRest?.id) {
+          setError(
+            insertRestErr?.message ||
+              'Account created, but workspace provisioning failed. Please sign in to continue.'
+          )
+          return
+        }
+        restaurant = insertedRest
+      } else if (!restaurant.owner_id) {
+        const { error: bindErr } = await supabase
+          .from('restaurants')
+          .update({ owner_id: data.user.id })
+          .eq('id', restaurant.id)
+
+        if (bindErr) {
+          setError('Account created, but workspace ownership binding failed. Please sign in to continue.')
+          return
+        }
+      }
+
+      const restId = restaurant.id
+      try {
+        sessionStorage.setItem('servora_restaurant_id', restId)
+        sessionStorage.setItem(`servora_uuid_${cleanEmail}`, restId)
+      } catch {
+        // ignore storage failure
+      }
+
+      // Always move newly registered merchants to Plan Selection (/pricing),
+      // where selecting a plan opens the UPI Payment & UTR Verification flow directly.
+      navigate('/pricing')
+    } catch (err) {
+      setError(getSafeAuthErrorMessage(err))
+    } finally {
+      setIsInitializing(false)
+    }
   }
 
 
@@ -228,13 +286,8 @@ export default function RegisterPage() {
                exit={{ opacity: 0 }}
                className="fixed inset-0 z-100 bg-white flex flex-col items-center justify-center p-8 text-center"
             >
-               <div className="absolute inset-x-0 top-0 h-1.5 bg-slate-100">
-                  <motion.div 
-                     initial={{ width: 0 }}
-                     animate={{ width: "100%" }}
-                     transition={{ duration: 4.5, ease: "linear" }}
-                     className="h-full bg-blue-600 shadow-[0_0_15px_rgba(37,99,235,0.5)]"
-                  />
+               <div className="absolute inset-x-0 top-0 h-1.5 bg-slate-100 overflow-hidden">
+                  <div className="h-full w-1/2 bg-blue-600 shadow-[0_0_15px_rgba(37,99,235,0.5)] animate-pulse" />
                </div>
                
                <div className="relative mb-12">
@@ -343,7 +396,7 @@ export default function RegisterPage() {
 
                      <Button 
                         type="button"
-                        onClick={() => setStep(2)}
+                        onClick={handleNextStep}
                         className="w-full h-16 rounded-2xl bg-slate-950 text-white font-black uppercase tracking-widest text-sm shadow-xl active:scale-95 transition-all flex items-center justify-center gap-3 group"
                      >
                         Next Configuration
@@ -388,7 +441,7 @@ export default function RegisterPage() {
                      </div>
 
                      <div className="grid grid-cols-2 gap-4">
-                        {['Fine Dining', 'Quick Service', 'Bar & Lounge', 'Cafe'].map(type => (
+                        {RESTAURANT_TYPES.map(type => (
                            <button
                               key={type}
                               type="button"

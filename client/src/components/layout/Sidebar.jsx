@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 // Force HMR update to clear Vite 500 error
 import { useNavigate } from 'react-router-dom'
 import { 
@@ -35,7 +35,7 @@ export const supportItems = [
   { icon: Settings, label: 'Settings', id: 'settings', route: '/dashboard' },
 ]
 
-export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsCollapsed, isMobile = false, onClose = () => {}, restaurantId }) {
+export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsCollapsed: _setIsCollapsed, isMobile = false, onClose: _onClose = () => {}, restaurantId }) {
   const navigate = useNavigate()
   const [counts, setCounts] = useState({ orders: 0, tables: 0 })
   const [resolvedId, setResolvedId] = useState(restaurantId || null)
@@ -43,9 +43,11 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
   // Resolve Identity (Email to UUID), strictly resetting on tenant changes
   useEffect(() => {
     let mounted = true
-    setResolvedId(null)
     async function resolve() {
-      if (!restaurantId) return
+      if (!restaurantId) {
+        if (mounted) setResolvedId(null)
+        return
+      }
       if (restaurantId === 'demo-merchant' || restaurantId === 'demo' || restaurantId === 'guest') {
         if (mounted) setResolvedId('demo-merchant')
         return
@@ -55,7 +57,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
         if (mounted) {
           setResolvedId(uuid || restaurantId)
         }
-      } catch (err) {
+      } catch {
         if (mounted) setResolvedId(restaurantId)
       }
     }
@@ -190,10 +192,43 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
     sessionStorage.clear()
     localStorage.removeItem('servora_restaurant_id')
     localStorage.removeItem('servora_user_email')
-    try { await supabase.auth.signOut() } catch (e) {}
+    try { await supabase.auth.signOut() } catch { /* ignore signOut error */ }
     navigate('/login', { replace: true })
   }
   const [subData, setSubData] = useState({ daysLeft: 30, planName: 'Professional' })
+  const [liveDbPlan, setLiveDbPlan] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    const fetchLivePlan = async () => {
+      if (!subData.planName) return
+      try {
+        const { data: rows } = await supabase.from('subscription_plans').select('*')
+        if (!active || !rows?.length) return
+        const target = subData.planName.trim().toLowerCase()
+        const match = rows.find((r) => {
+          const rName = String(r.name || '').trim().toLowerCase()
+          if (rName === target) return true
+          if (r.id === 'PLN-UNLIMITED' && (target.includes('unlimited') || target.includes('welcome') || target.includes('all-in-one'))) return true
+          return false
+        })
+        if (match) setLiveDbPlan(match)
+      } catch {
+        // Fallback to static tier map
+      }
+    }
+    fetchLivePlan()
+
+    const channel = supabase
+      .channel('sidebar_live_plan_entitlements')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscription_plans' }, fetchLivePlan)
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [subData.planName])
 
   useEffect(() => {
     const checkSub = async () => {
@@ -228,7 +263,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
             }
           }
         }
-      } catch (err) {
+      } catch {
         // Silent default fallback
       }
     }
@@ -257,7 +292,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
           {menuItems.map((item) => {
             const Icon = item.icon
             const badgeCount = item.id === 'orders' ? counts.orders : item.id === 'tables' ? counts.tables : null
-            const planDetails = getPlanDetails(subData.planName)
+            const planDetails = getPlanDetails(subData.planName, liveDbPlan)
             const isLocked = 
               (item.id === 'customers' && !planDetails.crmUnlocked) ||
               (item.id === 'analytics' && !planDetails.advancedAnalytics)

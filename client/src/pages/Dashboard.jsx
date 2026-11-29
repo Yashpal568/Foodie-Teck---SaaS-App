@@ -1,21 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import OverviewCards from "../components/dashboard/OverviewCards";
 import RecentOrders from "../components/dashboard/RecentOrders";
 import TableStatus from "../components/dashboard/TableStatus";
-import TableSessions from "../components/dashboard/TableSessions";
-import MenuManagement from "../components/menu/MenuManagement";
-import QRCodeManagement from "../components/dashboard/QRCodeManagement";
-import OrderManagement from "../components/dashboard/OrderManagement";
-import AnalyticsDashboard from "../components/dashboard/AnalyticsDashboard";
 import DashboardRealtimeAnalytics from "../components/dashboard/DashboardRealtimeAnalytics";
-import CustomerManagement from "../components/dashboard/CustomerManagement";
-import HelpSupport from "../components/dashboard/HelpSupport";
-import Documentation from "../components/dashboard/Documentation";
-import ReleaseNotes from "../components/dashboard/ReleaseNotes";
-import VideoTutorials from "../components/dashboard/VideoTutorials";
-import SettingsPage from "../components/dashboard/Settings";
 import OnboardingChecklist from "../components/dashboard/OnboardingChecklist";
 import { useRestaurantProfile } from "../hooks/useRestaurantProfile";
 
@@ -23,7 +12,25 @@ import ModuleLockOverlay from "../components/dashboard/ModuleLockOverlay";
 import SubscriptionLockOverlay from "../components/dashboard/SubscriptionLockOverlay";
 import SuspensionOverlay from "../components/dashboard/SuspensionOverlay";
 import UpgradePlanModal from "../components/dashboard/UpgradePlanModal";
-import POSTerminal from "../components/pos/POSTerminal";
+
+const TableSessions = lazy(() => import("../components/dashboard/TableSessions"));
+const MenuManagement = lazy(() => import("../components/menu/MenuManagement"));
+const QRCodeManagement = lazy(() => import("../components/dashboard/QRCodeManagement"));
+const OrderManagement = lazy(() => import("../components/dashboard/OrderManagement"));
+const AnalyticsDashboard = lazy(() => import("../components/dashboard/AnalyticsDashboard"));
+const CustomerManagement = lazy(() => import("../components/dashboard/CustomerManagement"));
+const HelpSupport = lazy(() => import("../components/dashboard/HelpSupport"));
+const Documentation = lazy(() => import("../components/dashboard/Documentation"));
+const ReleaseNotes = lazy(() => import("../components/dashboard/ReleaseNotes"));
+const VideoTutorials = lazy(() => import("../components/dashboard/VideoTutorials"));
+const SettingsPage = lazy(() => import("../components/dashboard/Settings"));
+const POSTerminal = lazy(() => import("../components/pos/POSTerminal"));
+
+const DashboardTabFallback = () => (
+  <div className="flex items-center justify-center py-24">
+    <div className="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+  </div>
+);
 import { getPlanDetails } from "@/utils/planLimits";
 import { generateRestaurantSignature } from "@/utils/tableSecurity";
 import {
@@ -68,6 +75,7 @@ function Dashboard() {
   const [currency, setCurrency] = useState("INR"); // Default to Indian Rupee
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [plan, setPlan] = useState(null);
+  const [liveDbPlan, setLiveDbPlan] = useState(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeLimitType, setUpgradeLimitType] = useState("general");
   const todayDateKey = formatLocalDateKey();
@@ -136,6 +144,39 @@ function Dashboard() {
   const [isSuspended, setIsSuspended] = useState(false);
   const [suspendedSubView, setSuspendedSubView] = useState(null); // null | 'support' | 'account'
   const [verificationError, setVerificationError] = useState(null);
+
+  // Sync live plan entitlements from subscription_plans (updated via Admin Panel)
+  useEffect(() => {
+    let active = true;
+    const fetchLivePlanRow = async () => {
+      if (!plan?.name) return;
+      try {
+        const { data: rows } = await supabase.from("subscription_plans").select("*");
+        if (!active || !rows?.length) return;
+        const target = plan.name.trim().toLowerCase();
+        const match = rows.find((r) => {
+          const rName = String(r.name || "").trim().toLowerCase();
+          if (rName === target) return true;
+          if (r.id === "PLN-UNLIMITED" && (target.includes("unlimited") || target.includes("welcome") || target.includes("all-in-one"))) return true;
+          return false;
+        });
+        if (match) setLiveDbPlan(match);
+      } catch {
+        // Fallback to static tier map
+      }
+    };
+    fetchLivePlanRow();
+
+    const planChannel = supabase
+      .channel("dashboard_live_plan_entitlements")
+      .on("postgres_changes", { event: "*", schema: "public", table: "subscription_plans" }, fetchLivePlanRow)
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(planChannel);
+    };
+  }, [plan?.name]);
 
   // Verify Auth & Plan Status
   const verifyAuthAndPlan = useCallback(async () => {
@@ -604,7 +645,12 @@ function Dashboard() {
               {/* ── MAIN CONTENT AREA ── */}
               <div className="flex-1 p-3 sm:p-4 lg:p-6 xl:p-8 space-y-4 lg:space-y-6">
                 {/* ── 0. ONBOARDING CHECKLIST ── */}
-                <OnboardingChecklist profile={profile} onSetupClick={() => setActiveItem('settings')} />
+                <OnboardingChecklist
+                  profile={profile}
+                  restaurantId={restaurantId}
+                  onSetupClick={() => setActiveItem('settings')}
+                  onNavigate={(tab) => setActiveItem(tab)}
+                />
 
                 {/* ── 1. FULL WIDTH KPI OVERVIEW CARDS ── */}
                 <OverviewCards restaurantId={restaurantId} selectedDate={selectedDate} />
@@ -728,6 +774,7 @@ function Dashboard() {
         return (
           <QRCodeManagement
             plan={plan}
+            liveDbPlan={liveDbPlan}
             activeItem={activeItem}
             setActiveItem={setActiveItem}
             navigate={navigate}
@@ -744,6 +791,7 @@ function Dashboard() {
             setActiveItem={setActiveItem}
             navigate={navigate}
             plan={plan}
+            liveDbPlan={liveDbPlan}
             restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || profile?.id || urlId)}
           />
         );
@@ -778,12 +826,13 @@ function Dashboard() {
               navigate={navigate}
               restaurantId={resolvedId || profile?.id || urlId}
               plan={plan}
+              liveDbPlan={liveDbPlan}
             />
           </div>
         );
 
       case "analytics": {
-        const analyticsPlanDetails = getPlanDetails(plan?.name)
+        const analyticsPlanDetails = getPlanDetails(plan?.name, liveDbPlan)
         if (!analyticsPlanDetails.advancedAnalytics) {
           return (
             <ModuleLockOverlay
@@ -811,7 +860,7 @@ function Dashboard() {
       }
 
       case "customers": {
-        const crmPlanDetails = getPlanDetails(plan?.name)
+        const crmPlanDetails = getPlanDetails(plan?.name, liveDbPlan)
         if (!crmPlanDetails.crmUnlocked) {
           return (
             <ModuleLockOverlay
@@ -915,12 +964,14 @@ function Dashboard() {
           : VideoTutorials;
 
     return (
-      <Component
-        activeItem={activeItem}
-        setActiveItem={setActiveItem}
-        navigate={navigate}
-        restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || urlId)}
-      />
+      <Suspense fallback={<DashboardTabFallback />}>
+        <Component
+          activeItem={activeItem}
+          setActiveItem={setActiveItem}
+          navigate={navigate}
+          restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || urlId)}
+        />
+      </Suspense>
     );
   }
 
@@ -961,7 +1012,9 @@ function Dashboard() {
           setShowUpgradeModal(true);
         }}
       >
-        {renderContent()}
+        <Suspense fallback={<DashboardTabFallback />}>
+          {renderContent()}
+        </Suspense>
       </Layout>
 
       {/* Global Upgrade Plan Modal */}

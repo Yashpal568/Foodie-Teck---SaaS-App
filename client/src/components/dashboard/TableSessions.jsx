@@ -47,7 +47,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { useOrderManagement, ORDER_STATUS } from "@/hooks/useOrderManagement";
+import { ORDER_STATUS } from "@/hooks/useOrderManagement";
 import { useRestaurantProfile } from "@/hooks/useRestaurantProfile";
 import { computeReceiptTotals } from "@/utils/receiptHelpers";
 import ThermalReceiptModal from "@/components/receipt/ThermalReceiptModal";
@@ -123,13 +123,14 @@ import { getPlanDetails } from "@/utils/planLimits";
 import { formatCurrencyExact as formatCurrency } from "@/utils/formatters";
 
 const TableSessions = ({
-  activeItem,
+  activeItem: _activeItem,
   setActiveItem,
-  navigate,
+  navigate: _navigate,
   restaurantId,
   plan,
+  liveDbPlan = null,
 }) => {
-  const planDetails = getPlanDetails(plan?.name);
+  const planDetails = getPlanDetails(plan?.name, liveDbPlan);
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedTable, setSelectedTable] = useState(null);

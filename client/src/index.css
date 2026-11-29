@@ -4,6 +4,23 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --color-navy-950: #070B19;
+  --color-navy-900: #090D1F;
+  --color-navy-800: #111833;
+  --color-brand-50: #EFF4FF;
+  --color-brand-100: #E0EAFF;
+  --color-brand-200: #C7D7FE;
+  --color-brand-300: #A4BCFD;
+  --color-brand-500: #3B5BFF;
+  --color-brand-600: #2B4BFF;
+  --color-brand-700: #4F46E5;
+  --color-brand-violet: #635BFF;
+  --shadow-soft: 0 10px 30px -10px rgba(9, 13, 31, 0.08);
+  --shadow-elevated: 0 20px 50px -15px rgba(9, 13, 31, 0.14);
+  --shadow-brand: 0 16px 36px -12px rgba(43, 75, 255, 0.30);
+  --shadow-navy: 0 12px 28px -8px rgba(9, 13, 31, 0.32);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -121,7 +138,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Roboto', sans-serif;
+    font-family: "Roboto", sans-serif;
   }
 }
 
@@ -139,7 +156,7 @@
 
 /* 🌟 Luxury Shadcn Studio Dynamic Island Toaster */
 [data-sonner-toaster] {
-  font-family: 'Roboto', sans-serif !important;
+  font-family: "Roboto", sans-serif !important;
   z-index: 999999 !important;
 }
 
@@ -148,7 +165,9 @@
   border-radius: 18px !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.45), 0 8px 20px -5px rgba(0, 0, 0, 0.25) !important;
+  box-shadow:
+    0 20px 50px -10px rgba(0, 0, 0, 0.45),
+    0 8px 20px -5px rgba(0, 0, 0, 0.25) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   background-color: rgba(11, 15, 25, 0.96) !important;
   backdrop-filter: blur(16px) !important;
@@ -164,25 +183,41 @@
 
 [data-sonner-toast][data-type="success"] {
   border-color: rgba(16, 185, 129, 0.35) !important;
-  background: linear-gradient(135deg, rgba(6, 40, 25, 0.96) 0%, rgba(11, 15, 25, 0.98) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(6, 40, 25, 0.96) 0%,
+    rgba(11, 15, 25, 0.98) 100%
+  ) !important;
   color: #ffffff !important;
 }
 
 [data-sonner-toast][data-type="error"] {
   border-color: rgba(244, 63, 94, 0.35) !important;
-  background: linear-gradient(135deg, rgba(40, 6, 12, 0.96) 0%, rgba(11, 15, 25, 0.98) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(40, 6, 12, 0.96) 0%,
+    rgba(11, 15, 25, 0.98) 100%
+  ) !important;
   color: #ffffff !important;
 }
 
 [data-sonner-toast][data-type="info"] {
   border-color: rgba(99, 102, 241, 0.35) !important;
-  background: linear-gradient(135deg, rgba(12, 18, 48, 0.96) 0%, rgba(11, 15, 25, 0.98) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(12, 18, 48, 0.96) 0%,
+    rgba(11, 15, 25, 0.98) 100%
+  ) !important;
   color: #ffffff !important;
 }
 
 [data-sonner-toast][data-type="warning"] {
   border-color: rgba(245, 158, 11, 0.35) !important;
-  background: linear-gradient(135deg, rgba(40, 26, 6, 0.96) 0%, rgba(11, 15, 25, 0.98) 100%) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(40, 26, 6, 0.96) 0%,
+    rgba(11, 15, 25, 0.98) 100%
+  ) !important;
   color: #ffffff !important;
 }
 
@@ -239,3 +274,80 @@
   flex: 1 1 auto !important;
   min-width: 0 !important;
 }
+
+
+/* Landing Page Brand & Surface Utilities */
+.brand-gradient-text {
+  background: linear-gradient(100deg, #2563EB 0%, #3B5BFF 45%, #635BFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-aura {
+  background:
+    radial-gradient(ellipse 55% 45% at 80% 15%, rgba(99, 91, 255, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 40% at 15% 10%, rgba(37, 99, 235, 0.07) 0%, transparent 60%),
+    #FFFFFF;
+}
+
+.subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.surface-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 8px 28px -12px rgba(9, 13, 31, 0.07);
+}
+
+.surface-card-featured {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F8FF 100%);
+  border: 1.5px solid #3B5BFF;
+  box-shadow: 0 24px 54px -18px rgba(43, 75, 255, 0.22);
+}
+
+.navy-panel {
+  background: linear-gradient(145deg, #0D132B 0%, #090D1F 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 60px -18px rgba(9, 13, 31, 0.35);
+}
+
+input[type="range"].roi-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.16);
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type="range"].roi-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #4F6BFF;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(79, 107, 255, 0.35);
+  cursor: pointer;
+}
+
+.thermal-paper {
+  background: #FAF9F5;
+  color: #090D1F;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.kds-pulse {
+  animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulseRing {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
