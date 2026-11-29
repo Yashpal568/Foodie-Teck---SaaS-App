@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import Navbar from '@/components/landing/Navbar'
 import HeroSection from '@/components/landing/HeroSection'
@@ -14,6 +15,17 @@ import { supabase } from '@/lib/supabase'
 export default function LandingPage() {
   const [gstModalState, setGstModalState] = useState({ open: false, metrics: null })
   const [platformStats, setPlatformStats] = useState(null)
+  const location = useLocation()
+
+  useEffect(() => {
+    if (!location.hash) return
+    const id = location.hash.replace('#', '')
+    const timer = setTimeout(() => {
+      const target = document.getElementById(id)
+      if (target) target.scrollIntoView({ behavior: 'smooth' })
+    }, 80)
+    return () => clearTimeout(timer)
+  }, [location.hash])
 
   useEffect(() => {
     let active = true
