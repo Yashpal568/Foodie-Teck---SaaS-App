@@ -248,7 +248,26 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
     };
   }, [showLaunchModal, burstSeed]);
 
-  if (isDemo || (isReadyToLaunch && dismissed && launchPhase === 'idle')) return null;
+  const isPersistedDismissed =
+    dismissed ||
+    Boolean(
+      effectiveId &&
+        (() => {
+          try {
+            return localStorage.getItem(`servora_launch_dismissed_${effectiveId}`);
+          } catch {
+            return false;
+          }
+        })()
+    );
+
+  if (
+    isDemo ||
+    (isPersistedDismissed && launchPhase === 'idle') ||
+    (!counts.loaded && launchPhase === 'idle')
+  ) {
+    return null;
+  }
 
   const handleLaunchClick = () => {
     try {
