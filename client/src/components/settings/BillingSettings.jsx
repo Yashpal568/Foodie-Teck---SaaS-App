@@ -110,18 +110,21 @@ export default function BillingSettings({
         console.warn('QR/Table fetch error in BillingSettings:', err)
       }
 
-      // 3. Fetch Real Restaurant Profile from Supabase
+      // 3. Fetch Real Restaurant Profile from Supabase (skip demo/non-UUID IDs)
       let restData = null
-      try {
-        const { data } = await supabase
-          .from('restaurants')
-          .select('id, name, plan, subscription_status, subscription_end_date, created_at')
-          .eq('id', targetRid)
-          .single()
-        restData = data
-        setRestaurantProfile(data)
-      } catch (err) {
-        console.warn('Restaurant fetch error in BillingSettings:', err)
+      const isUuid = typeof targetRid === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetRid)
+      if (isUuid) {
+        try {
+          const { data } = await supabase
+            .from('restaurants')
+            .select('id, business_name, plan, subscription_status, created_at')
+            .eq('id', targetRid)
+            .maybeSingle()
+          restData = data
+          setRestaurantProfile(data)
+        } catch (err) {
+          console.warn('Restaurant fetch error in BillingSettings:', err)
+        }
       }
 
       // Calculate Real Tables Count
