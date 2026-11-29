@@ -17,7 +17,7 @@ import { supabase } from '@/lib/supabase'
 import { triggerPushNotification } from '@/lib/pushNotifications'
 import { recordPendingPayment } from '@/lib/adminDataService'
 import { validateImageAsset } from '@/services/cloudinary.service'
-import { uploadPrivateDocument, PRIVATE_BUCKETS } from '@/services/privateStorage.service'
+import { uploadPrivateDocument, cleanupOrphanedUpload, PRIVATE_BUCKETS } from '@/services/privateStorage.service'
 
 export default function UPIPaymentModal({ 
   open, 
@@ -109,6 +109,7 @@ export default function UPIPaymentModal({
        return
     }
 
+    let uploadedProofMeta = null
     try {
        setIsSubmitting(true)
 
@@ -146,7 +147,7 @@ export default function UPIPaymentModal({
        // 2. Upload optional payment proof screenshot to private Supabase Storage (never auto-approves payment)
        let paymentProofUrl = ''
        if (proofFile) {
-          const uploadMeta = await uploadPrivateDocument({
+          uploadedProofMeta = await uploadPrivateDocument({
              fileOrBase64: proofFile,
              bucket: PRIVATE_BUCKETS.PAYMENT_PROOF,
              restaurantId,
@@ -155,10 +156,9 @@ export default function UPIPaymentModal({
              mimeType: proofFile.type,
              fileSize: proofFile.size,
              relatedEntityId: cleanedUTR,
-             replaceExistingActive: false
           })
-          if (uploadMeta?.storageRef) {
-             paymentProofUrl = uploadMeta.storageRef
+          if (uploadedProofMeta?.storageRef) {
+             paymentProofUrl = uploadedProofMeta.storageRef
           }
        }
 
@@ -201,6 +201,15 @@ export default function UPIPaymentModal({
 
        if (onPaymentSubmitted) onPaymentSubmitted(cleanedUTR)
     } catch (err) {
+       if (uploadedProofMeta) {
+          await cleanupOrphanedUpload({
+             bucket: uploadedProofMeta.bucket,
+             storagePath: uploadedProofMeta.storagePath,
+             restaurantId,
+             category: 'Payment Proof',
+             storageRef: uploadedProofMeta.storageRef,
+          })
+       }
        console.error('Payment submission failed:', err)
        const msg = String(err?.message || '').includes('idx_payment_verifications_utr_unique')
          ? 'This UTR reference number has already been submitted.'

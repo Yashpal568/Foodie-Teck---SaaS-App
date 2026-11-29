@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import { verifyAdminSession } from '@/lib/adminAuth'
-import { recordRestaurantUpload } from '@/services/uploadMetadata.service'
+import { recordRestaurantUpload, markRestaurantUploadDeleted } from '@/services/uploadMetadata.service'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -81,6 +81,53 @@ export function buildTenantStoragePath(restaurantId, originalFilename = 'documen
   return `${restaurantId}/${Date.now()}-${uniquePart}-${cleanName}`
 }
 
+export async function cleanupOrphanedUpload({
+  bucket,
+  storagePath,
+  restaurantId,
+  category,
+  storageRef = '',
+}) {
+  const result = { storageRemoved: false, metadataMarkedDeleted: false, orphanRef: storageRef || `supabase-storage://${bucket}/${storagePath}` }
+
+  if (restaurantId && category && storageRef) {
+    try {
+      await markRestaurantUploadDeleted({ restaurantId, category, fileUrl: storageRef })
+      result.metadataMarkedDeleted = true
+    } catch (metaErr) {
+      console.warn('[PrivateStorage] Orphan metadata cleanup notice:', metaErr?.message || metaErr)
+    }
+  }
+
+  if (bucket && storagePath) {
+    try {
+      const storageBucketApi = supabase.storage?.from?.(bucket)
+      if (storageBucketApi && typeof storageBucketApi.remove === 'function') {
+        const { error: removeErr } = await storageBucketApi.remove([storagePath])
+        if (!removeErr) {
+          result.storageRemoved = true
+        } else {
+          console.warn('[PrivateStorage][ORPHAN_CLEANUP_PENDING]', {
+            bucket,
+            storagePath,
+            restaurantId,
+            reason: removeErr.message,
+          })
+        }
+      }
+    } catch (removeEx) {
+      console.warn('[PrivateStorage][ORPHAN_CLEANUP_PENDING]', {
+        bucket,
+        storagePath,
+        restaurantId,
+        reason: removeEx?.message || 'Storage remove failed',
+      })
+    }
+  }
+
+  return result
+}
+
 export async function uploadPrivateDocument({
   fileOrBase64,
   bucket,
@@ -90,7 +137,6 @@ export async function uploadPrivateDocument({
   mimeType = '',
   fileSize = 0,
   relatedEntityId = '',
-  replaceExistingActive = false,
 }) {
   if (!fileOrBase64) throw new Error('No file provided for private upload.')
   if (!UUID_REGEX.test(String(restaurantId || ''))) {
@@ -158,22 +204,38 @@ export async function uploadPrivateDocument({
 
   const storageRef = `supabase-storage://${bucket}/${storagePath}`
 
-  await recordRestaurantUpload({
-    restaurantId,
-    category,
-    fileUrl: storageRef,
-    storageBucket: bucket,
-    storagePath,
-    publicId: '',
-    originalFilename: resolvedFilename,
-    mimeType: resolvedMime,
-    fileSize: resolvedSize,
-    storageProvider: 'supabase_storage',
-    relatedEntityId,
-    replaceExistingActive,
-  })
+  let insertedMeta = null
+  try {
+    insertedMeta = await recordRestaurantUpload({
+      restaurantId,
+      category,
+      fileUrl: storageRef,
+      storageBucket: bucket,
+      storagePath,
+      publicId: '',
+      originalFilename: resolvedFilename,
+      mimeType: resolvedMime,
+      fileSize: resolvedSize,
+      storageProvider: 'supabase_storage',
+      relatedEntityId,
+      replaceExistingActive: false,
+      strict: true,
+    })
+  } catch (metaErr) {
+    const cleanup = await cleanupOrphanedUpload({
+      bucket,
+      storagePath,
+      restaurantId,
+      category,
+      storageRef,
+    })
+    const err = new Error(metaErr?.message || 'Failed to record private document metadata.')
+    err.orphanInfo = cleanup
+    throw err
+  }
 
   return {
+    uploadId: insertedMeta?.id || null,
     bucket,
     storagePath,
     storageRef,

@@ -1,7 +1,7 @@
 import { supabase, getCachedSession } from '../lib/supabase'
 import { uploadToCloudinaryWithMeta, isBase64Image } from './cloudinary.service'
-import { uploadPrivateDocument, PRIVATE_BUCKETS, parsePrivateStorageRef } from './privateStorage.service'
-import { recordRestaurantUpload, markRestaurantUploadDeleted } from './uploadMetadata.service'
+import { uploadPrivateDocument, cleanupOrphanedUpload, PRIVATE_BUCKETS, parsePrivateStorageRef } from './privateStorage.service'
+import { recordRestaurantUpload, markRestaurantUploadDeleted, markPreviousUploadsReplaced } from './uploadMetadata.service'
 import { assertMerchantOperational } from '../lib/merchantAuth'
 
 const PUBLIC_PROFILE_CACHE_TTL_MS = 15000
@@ -139,8 +139,9 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
     (rawFssaiDoc instanceof File || rawFssaiDoc instanceof Blob || String(rawFssaiDoc).startsWith('data:'))
   )
 
+  let newFssaiUpload = null
   if (isNewFssaiUpload) {
-    const meta = await uploadPrivateDocument({
+    newFssaiUpload = await uploadPrivateDocument({
       fileOrBase64: rawFssaiDoc,
       bucket: PRIVATE_BUCKETS.LEGAL,
       restaurantId: uuid,
@@ -148,10 +149,9 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
       originalFilename: profileData.fssaiDocMeta?.originalFilename || '',
       mimeType: profileData.fssaiDocMeta?.mimeType || '',
       fileSize: profileData.fssaiDocMeta?.fileSize || 0,
-      replaceExistingActive: true,
     })
-    if (meta?.storageRef) {
-      fssaiDocUrl = meta.storageRef
+    if (newFssaiUpload?.storageRef) {
+      fssaiDocUrl = newFssaiUpload.storageRef
     }
   } else if (rawFssaiDoc === '') {
     deletedCategories.push('FSSAI Document')
@@ -274,7 +274,28 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
   }
 
   if (error) {
+    if (newFssaiUpload) {
+      await cleanupOrphanedUpload({
+        bucket: newFssaiUpload.bucket,
+        storagePath: newFssaiUpload.storagePath,
+        restaurantId: uuid,
+        category: 'FSSAI Document',
+        storageRef: newFssaiUpload.storageRef,
+      })
+    }
     throw new Error(error.message || 'Failed to update restaurant profile in database.')
+  }
+
+  if (newFssaiUpload) {
+    const replaceRes = await markPreviousUploadsReplaced({
+      restaurantId: uuid,
+      category: 'FSSAI Document',
+      excludeUploadId: newFssaiUpload.uploadId,
+      excludeFileUrl: newFssaiUpload.storageRef,
+    })
+    if (!replaceRes.ok) {
+      console.warn('[RestaurantService] Previous FSSAI metadata replacement notice:', replaceRes.error)
+    }
   }
 
   for (const cat of deletedCategories) {

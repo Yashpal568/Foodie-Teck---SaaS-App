@@ -31,6 +31,7 @@ import {
   buildTenantStoragePath,
   validatePrivateDocument,
 } from '@/services/privateStorage.service'
+import { updateRestaurantProfile } from '@/services/restaurant.service'
 import { getAdminRestaurantDetails } from '@/lib/adminDataService'
 
 const REST_A = '11111111-1111-4111-8111-111111111111'
@@ -299,4 +300,125 @@ describe('Phase 3: Private Document Storage & Security Hardening', () => {
     expect(sql).toContain('private.is_platform_admin')
     expect(sql).not.toMatch(/CREATE POLICY[\s\S]*?TO\s+(anon|public)\b/i)
   })
+
+  it('cleans up orphaned storage object when metadata insertion fails (Scenario A)', async () => {
+    const uploadSpy = vi.fn(async () => ({ data: { path: 'ok' }, error: null }))
+    const removeSpy = vi.fn(async () => ({ data: [], error: null }))
+    mockStorageFrom.mockReturnValue({ upload: uploadSpy, remove: removeSpy })
+
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        maybeSingle: vi.fn(async () => {
+          if (table === 'restaurants') return { data: { id: REST_A, owner_id: OWNER_A }, error: null }
+          return { data: null, error: { message: 'metadata insert failed' } }
+        }),
+        insert: vi.fn(() => chain),
+        update: vi.fn(() => chain),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    const file = new File(['%PDF'], 'cert.pdf', { type: 'application/pdf' })
+    await expect(
+      uploadPrivateDocument({
+        fileOrBase64: file,
+        bucket: PRIVATE_BUCKETS.LEGAL,
+        restaurantId: REST_A,
+        category: 'FSSAI Document',
+      })
+    ).rejects.toThrow('metadata insert failed')
+
+    expect(uploadSpy).toHaveBeenCalledTimes(1)
+    expect(removeSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves previous active metadata and cleans up new upload when restaurants.update fails (Scenarios B & C)', async () => {
+    const uploadSpy = vi.fn(async () => ({ data: { path: 'ok' }, error: null }))
+    const removeSpy = vi.fn(async () => ({ data: [], error: null }))
+    mockStorageFrom.mockReturnValue({ upload: uploadSpy, remove: removeSpy })
+
+    const uploadUpdates = []
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        neq: vi.fn(() => chain),
+        insert: vi.fn(() => chain),
+        update: vi.fn((payload) => {
+          if (table === 'restaurant_uploads') uploadUpdates.push(payload)
+          return chain
+        }),
+        maybeSingle: vi.fn(async () => {
+          if (table === 'restaurants') {
+            // 1st call: assertMerchantOperational/owner check; 2nd call: restaurants.update fails
+            if (uploadSpy.mock.calls.length === 0) {
+              return { data: { id: REST_A, owner_id: OWNER_A, status: 'Active' }, error: null }
+            }
+            return { data: null, error: { message: 'db write timeout' } }
+          }
+          return { data: { id: 'up-new-1' }, error: null }
+        }),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    const file = new File(['%PDF'], 'new-fssai.pdf', { type: 'application/pdf' })
+    await expect(
+      updateRestaurantProfile(REST_ID_OR_A(), {
+        name: 'Spice Villa',
+        fssai_doc_url: file,
+        fssaiDocMeta: { originalFilename: 'new-fssai.pdf', mimeType: 'application/pdf', fileSize: file.size },
+      })
+    ).rejects.toThrow('db write timeout')
+
+    // Must NOT mark previous active metadata as replaced
+    expect(uploadUpdates.some((u) => u.status === 'replaced')).toBe(false)
+    // Must clean up newly uploaded orphan
+    expect(removeSpy).toHaveBeenCalledTimes(1)
+    expect(uploadUpdates.some((u) => u.status === 'deleted')).toBe(true)
+  })
+
+  it('does not roll back newly saved document if marking previous metadata replaced fails (Scenario D)', async () => {
+    const uploadSpy = vi.fn(async () => ({ data: { path: 'ok' }, error: null }))
+    const removeSpy = vi.fn(async () => ({ data: [], error: null }))
+    mockStorageFrom.mockReturnValue({ upload: uploadSpy, remove: removeSpy })
+
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        neq: vi.fn(() => Promise.resolve({ error: { message: 'replace step transient error' } })),
+        insert: vi.fn(() => chain),
+        update: vi.fn(() => chain),
+        maybeSingle: vi.fn(async () => {
+          if (table === 'restaurants') {
+            return {
+              data: { id: REST_A, owner_id: OWNER_A, status: 'Active', fssai_doc_url: 'supabase-storage://restaurant-legal-documents/new' },
+              error: null,
+            }
+          }
+          return { data: { id: 'up-new-2' }, error: null }
+        }),
+      }
+      return chain
+    })
+
+    const file = new File(['%PDF'], 'new-fssai.pdf', { type: 'application/pdf' })
+    const saved = await updateRestaurantProfile(REST_A, {
+      name: 'Spice Villa',
+      fssai_doc_url: file,
+      fssaiDocMeta: { originalFilename: 'new-fssai.pdf', mimeType: 'application/pdf', fileSize: file.size },
+    })
+
+    expect(saved.fssai_doc_url).toBe('supabase-storage://restaurant-legal-documents/new')
+    expect(removeSpy).not.toHaveBeenCalled()
+  })
 })
+
+function REST_ID_OR_A() {
+  return REST_A
+}

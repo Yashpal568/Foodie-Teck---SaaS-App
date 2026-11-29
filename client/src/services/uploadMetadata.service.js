@@ -23,12 +23,16 @@ export async function recordRestaurantUpload({
   storageProvider = 'cloudinary',
   relatedEntityId = '',
   replaceExistingActive = false,
+  strict = false,
 }) {
   if (!UUID_REGEX.test(String(restaurantId || '')) || !fileUrl) return null
 
   try {
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return null
+    if (!user) {
+      if (strict) throw new Error('Authenticated user required to record upload metadata.')
+      return null
+    }
 
     const nowIso = new Date().toISOString()
 
@@ -66,13 +70,49 @@ export async function recordRestaurantUpload({
       .maybeSingle()
 
     if (error) {
+      if (strict) throw new Error(error.message || 'Failed to persist upload metadata.')
       console.warn('[UploadMetadata] Audit insert skipped:', error.message)
       return null
     }
     return data
   } catch (err) {
+    if (strict) throw err
     console.warn('[UploadMetadata] Audit trail notice:', err?.message || err)
     return null
+  }
+}
+
+export async function markPreviousUploadsReplaced({
+  restaurantId,
+  category,
+  excludeUploadId = null,
+  excludeFileUrl = '',
+}) {
+  if (!UUID_REGEX.test(String(restaurantId || ''))) return { ok: false, error: 'Invalid restaurantId' }
+  try {
+    let query = supabase
+      .from('restaurant_uploads')
+      .update({ status: 'replaced', replaced_at: new Date().toISOString() })
+      .eq('restaurant_id', restaurantId)
+      .eq('category', category)
+      .eq('status', 'active')
+
+    if (excludeUploadId) {
+      query = query.neq('id', excludeUploadId)
+    }
+    if (excludeFileUrl) {
+      query = query.neq('file_url', excludeFileUrl)
+    }
+
+    const { error } = await query
+    if (error) {
+      console.warn('[UploadMetadata] Mark previous replaced warning:', error.message)
+      return { ok: false, error: error.message }
+    }
+    return { ok: true }
+  } catch (err) {
+    console.warn('[UploadMetadata] Mark previous replaced error:', err?.message || err)
+    return { ok: false, error: err?.message || 'Unknown error' }
   }
 }
 
