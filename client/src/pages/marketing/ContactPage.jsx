@@ -23,30 +23,29 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
 
 const contactMethods = [
   {
     icon: Mail,
     title: "Support Desk",
     desc: "24/7 dedicated assistance for active partners.",
-    value: "support@servora.tech",
-    btn: "Email Us",
+    value: "quantumesh.ai@gmail.com",
+    href: "mailto:quantumesh.ai@gmail.com",
     color: "blue"
   },
   {
     icon: MessageCircle,
-    title: "Enterprise Sales",
-    desc: "Book a strategic consultation with our architects.",
-    value: "+1 (888) SERVORA",
-    btn: "Call Sales",
+    title: "Phone Support",
+    desc: "Phone helpline coming soon — reach us via email or form.",
+    value: "",
     color: "indigo"
   },
   {
     icon: MapPin,
-    title: "The Culinary Lab",
-    desc: "Experience the future in person at our HQ.",
-    value: "San Francisco, CA 94103",
-    btn: "HQ Location",
+    title: "Headquarters",
+    desc: "Visit or write to our engineering hub.",
+    value: "Rudrapur, Uttarakhand, India",
     color: "emerald"
   }
 ]
@@ -60,18 +59,49 @@ export default function ContactPage() {
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!formData.name || !formData.email || !formData.message) {
+    const name = formData.name.trim()
+    const email = formData.email.trim()
+    const subject = formData.subject.trim() || 'Website Contact Inquiry'
+    const message = formData.message.trim()
+
+    if (!name || !email || !message) {
       toast.error('Please fill in your name, email and message.')
       return
     }
+
     setIsSubmitting(true)
-    setTimeout(() => {
-      setIsSubmitting(false)
-      toast.success('Thank you! Your inquiry has been sent to our team.')
+    try {
+      const { error: rpcError } = await supabase.rpc('submit_public_contact_inquiry', {
+        p_name: name,
+        p_email: email,
+        p_subject: subject,
+        p_message: message,
+      })
+
+      if (rpcError) {
+        const { error: insertError } = await supabase.from('support_tickets').insert({
+          restaurant_id: null,
+          business_name: `${name} (${email})`,
+          subject,
+          description: `From: ${name}\nEmail: ${email}\n\n${message}`,
+          category: 'Contact Inquiry',
+          priority: 'MEDIUM',
+          status: 'OPEN',
+          updated_at: new Date().toISOString(),
+        })
+        if (insertError) throw insertError
+      }
+
+      toast.success('Thank you! Your message has been sent to our Admin team.')
       setFormData({ name: '', email: '', subject: '', message: '' })
-    }, 800)
+    } catch (err) {
+      console.error('Contact inquiry submit error:', err)
+      toast.error('Could not send your message right now. Please email quantumesh.ai@gmail.com.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -126,7 +156,15 @@ export default function ContactPage() {
                           <div className="flex-1 min-w-0">
                              <h4 className="text-sm sm:text-base font-black text-slate-900 truncate">{m.title}</h4>
                              <p className="text-xs text-slate-400 font-medium truncate">{m.desc}</p>
-                             <p className="text-xs sm:text-sm font-bold text-blue-600 mt-0.5 truncate">{m.value}</p>
+                             {m.value && (
+                               m.href ? (
+                                 <a href={m.href} className="text-xs sm:text-sm font-bold text-blue-600 hover:underline mt-0.5 block truncate">
+                                   {m.value}
+                                 </a>
+                               ) : (
+                                 <p className="text-xs sm:text-sm font-bold text-blue-600 mt-0.5 truncate">{m.value}</p>
+                               )
+                             )}
                           </div>
                        </div>
                     </motion.div>
