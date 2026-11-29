@@ -199,7 +199,30 @@ const FALLBACK_PLANS = [
       "58mm / 80mm & A4 / A5 Printing",
       "PDF Invoice & Receipt Export"
     ]
-  }
+  },
+  {
+    "id": "PLN-UNLIMITED",
+    "name": "Welcome Offer",
+    "price": 2100,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "amber",
+    "popular": true,
+    "desc": "One-time 90-day launch offer with the complete Premium feature set. After the offer period, continue on Premium at its regular price of ₹2,999/month.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  },
+
 ]
 
 const normalizePlan = (p) => {
@@ -496,7 +519,7 @@ export default function PricingSection() {
                     <p className="font-display text-lg font-bold text-navy-900">{plan.name}</p>
                     {plan.isWelcomePlan && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                        1x Only
+                        Pay Once · 90 Days
                       </span>
                     )}
                   </div>
@@ -528,7 +551,7 @@ export default function PricingSection() {
                     }`}
                   >
                     {plan.isWelcomePlan
-                      ? `One-time welcome offer • ₹${Math.round(shownPrice / 3).toLocaleString('en-IN')}/mo effective`
+                      ? `Welcome offer · Pay once • ₹${Math.round(shownPrice / 3).toLocaleString('en-IN')}/mo effective`
                       : isQuarterly
                       ? `Effective ₹${Math.round(shownPrice / 3).toLocaleString('en-IN')}/mo • 0% commission`
                       : billing === 'annual'

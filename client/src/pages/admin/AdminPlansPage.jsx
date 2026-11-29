@@ -223,7 +223,30 @@ const defaultPlans = [
       "58mm / 80mm & A4 / A5 Printing",
       "PDF Invoice & Receipt Export"
     ]
-  }
+  },
+  {
+    "id": "PLN-UNLIMITED",
+    "name": "Welcome Offer",
+    "price": 2100,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "amber",
+    "popular": true,
+    "desc": "Pay once for 90 days with the complete Premium feature set. After 90 days, choose Premium at its regular price of ₹2,999/month to continue.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  },
+
 ]
 
 export default function AdminPlansPage() {
@@ -495,16 +518,8 @@ export default function AdminPlansPage() {
       const { error } = await supabase.from('subscription_plans').upsert(payload)
       if (error) throw error
 
-      // Retire the old one-time welcome offer from new purchases without touching
-      // existing subscription records or their historical plan/price snapshots.
-      const { error: legacyPlanError } = await supabase
-        .from('subscription_plans')
-        .update({ active: false })
-        .eq('id', 'PLN-UNLIMITED')
-      if (legacyPlanError) throw legacyPlanError
-
-      toast.success('All 9 Basic, Pro & Premium plans synced to Supabase', {
-        description: 'Monthly, Quarterly & Annual tiers are now live on website and dashboard.',
+      toast.success('All 10 plans, including the Welcome Offer, synced to Supabase', {
+        description: 'Basic, Pro, Premium and the one-time Welcome Offer are now synced.',
       })
       fetchPlansAndMetrics()
     } catch (err) {

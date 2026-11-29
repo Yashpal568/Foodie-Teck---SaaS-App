@@ -207,7 +207,30 @@ const defaultPlans = [
       "58mm / 80mm & A4 / A5 Printing",
       "PDF Invoice & Receipt Export"
     ]
-  }
+  },
+  {
+    "id": "PLN-UNLIMITED",
+    "name": "Welcome Offer",
+    "price": 2100,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "amber",
+    "popular": true,
+    "desc": "Pay once for 90 days with the complete Premium feature set. After 90 days, choose Premium at its regular price of ₹2,999/month to continue.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  },
+
 ]
 
 const faqs = [
@@ -686,7 +709,7 @@ export default function PricingPage() {
                           )}>{p.name}</h3>
                           {p.isWelcomePlan && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
-                              1x Only
+                              Pay Once · 90 Days
                             </span>
                           )}
                         </div>
