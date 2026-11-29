@@ -87,6 +87,7 @@ export async function markPreviousUploadsReplaced({
   category,
   excludeUploadId = null,
   excludeFileUrl = '',
+  createdBefore = '',
 }) {
   if (!UUID_REGEX.test(String(restaurantId || ''))) return { ok: false, error: 'Invalid restaurantId' }
   try {
@@ -102,6 +103,9 @@ export async function markPreviousUploadsReplaced({
     }
     if (excludeFileUrl) {
       query = query.neq('file_url', excludeFileUrl)
+    }
+    if (createdBefore) {
+      query = query.lt('created_at', createdBefore)
     }
 
     const { error } = await query

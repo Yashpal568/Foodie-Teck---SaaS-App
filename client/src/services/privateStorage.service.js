@@ -88,18 +88,25 @@ export async function cleanupOrphanedUpload({
   category,
   storageRef = '',
 }) {
-  const result = { storageRemoved: false, metadataMarkedDeleted: false, orphanRef: storageRef || `supabase-storage://${bucket}/${storagePath}` }
+  const ref = storageRef || `supabase-storage://${bucket}/${storagePath}`
+  const result = {
+    storageRemoved: false,
+    metadataMarkedDeleted: false,
+    auditPersisted: false,
+    orphanRef: ref,
+  }
 
-  if (restaurantId && category && storageRef) {
+  if (restaurantId && category && ref) {
     try {
-      await markRestaurantUploadDeleted({ restaurantId, category, fileUrl: storageRef })
+      await markRestaurantUploadDeleted({ restaurantId, category, fileUrl: ref })
       result.metadataMarkedDeleted = true
     } catch (metaErr) {
       console.warn('[PrivateStorage] Orphan metadata cleanup notice:', metaErr?.message || metaErr)
     }
   }
 
-  if (bucket && storagePath) {
+  let failureReason = ''
+  if (bucket && storagePath && Object.values(PRIVATE_BUCKETS).includes(bucket)) {
     try {
       const storageBucketApi = supabase.storage?.from?.(bucket)
       if (storageBucketApi && typeof storageBucketApi.remove === 'function') {
@@ -107,25 +114,112 @@ export async function cleanupOrphanedUpload({
         if (!removeErr) {
           result.storageRemoved = true
         } else {
-          console.warn('[PrivateStorage][ORPHAN_CLEANUP_PENDING]', {
-            bucket,
-            storagePath,
-            restaurantId,
-            reason: removeErr.message,
-          })
+          failureReason = removeErr.message || 'Storage remove denied'
         }
+      } else {
+        failureReason = 'Storage remove API unavailable'
       }
     } catch (removeEx) {
+      failureReason = removeEx?.message || 'Storage remove failed'
+    }
+  }
+
+  // Persist durable orphan recovery record in audit_logs whenever Storage removal did not succeed
+  if (!result.storageRemoved && bucket && storagePath) {
+    try {
+      const { data: { user } = {} } = (await supabase.auth.getUser?.()) || {}
+      const { error: auditErr } = await supabase.from('audit_logs').insert({
+        restaurant_id: UUID_REGEX.test(String(restaurantId || '')) ? restaurantId : null,
+        action: `ORPHAN_CLEANUP_PENDING: ${ref} (${category || 'Private Document'}) — ${failureReason || 'Pending admin cleanup'}`,
+        actor: user?.email || user?.id || 'Authenticated Merchant',
+        severity: 'WARNING',
+        type: 'ORPHAN_CLEANUP_PENDING',
+      })
+      if (!auditErr) {
+        result.auditPersisted = true
+      }
+    } catch (auditEx) {
       console.warn('[PrivateStorage][ORPHAN_CLEANUP_PENDING]', {
         bucket,
         storagePath,
         restaurantId,
-        reason: removeEx?.message || 'Storage remove failed',
+        reason: failureReason || auditEx?.message,
       })
     }
   }
 
   return result
+}
+
+/**
+ * Authorized Platform Admin retry for orphaned private Storage objects.
+ * Refuses to delete legacy Cloudinary URLs or any currently active/referenced document.
+ */
+export async function retryOrphanedStorageCleanup({
+  bucket,
+  storagePath,
+  restaurantId,
+  uploadId = null,
+}) {
+  const adminSession = await verifyAdminSession()
+  if (!adminSession.authenticated) {
+    throw new Error('Unauthorized: Platform Admin authentication is required.')
+  }
+
+  if (!Object.values(PRIVATE_BUCKETS).includes(bucket)) {
+    throw new Error('Refused: Only private Supabase Storage buckets are eligible for orphan cleanup.')
+  }
+  if (!storagePath || String(storagePath).startsWith('http')) {
+    throw new Error('Refused: Invalid private object path.')
+  }
+
+  const ref = `supabase-storage://${bucket}/${storagePath}`
+
+  // Safety guard: never delete a document currently referenced as active on restaurant or payment verification
+  if (UUID_REGEX.test(String(restaurantId || ''))) {
+    const [restRes, pvRes, activeUploadRes] = await Promise.all([
+      supabase.from('restaurants').select('fssai_doc_url').eq('id', restaurantId).maybeSingle(),
+      supabase.from('payment_verifications').select('id').eq('restaurant_id', restaurantId).eq('payment_proof_url', ref).limit(1),
+      supabase.from('restaurant_uploads').select('id').eq('restaurant_id', restaurantId).eq('file_url', ref).eq('status', 'active').limit(1),
+    ])
+
+    if (
+      restRes?.data?.fssai_doc_url === ref ||
+      (pvRes?.data && pvRes.data.length > 0) ||
+      (activeUploadRes?.data && activeUploadRes.data.length > 0)
+    ) {
+      throw new Error('Refused: Target object is currently referenced as an active document.')
+    }
+  }
+
+  const { error: removeErr } = await supabase.storage.from(bucket).remove([storagePath])
+  if (removeErr) {
+    await supabase.from('audit_logs').insert({
+      restaurant_id: UUID_REGEX.test(String(restaurantId || '')) ? restaurantId : null,
+      action: `ORPHAN_CLEANUP_RETRY_FAILED: ${ref} — ${removeErr.message}`,
+      actor: adminSession.admin?.email || adminSession.admin?.id || 'Platform Admin',
+      severity: 'WARNING',
+      type: 'ORPHAN_CLEANUP_RETRY_FAILED',
+    })
+    throw new Error(removeErr.message || 'Orphan storage cleanup retry failed.')
+  }
+
+  if (uploadId) {
+    await supabase
+      .from('restaurant_uploads')
+      .update({ status: 'deleted', replaced_at: new Date().toISOString() })
+      .eq('id', uploadId)
+  }
+
+  await supabase.from('audit_logs').insert({
+    restaurant_id: UUID_REGEX.test(String(restaurantId || '')) ? restaurantId : null,
+    action: `ORPHAN_CLEANUP_COMPLETED: ${ref}`,
+    actor: adminSession.admin?.email || adminSession.admin?.id || 'Platform Admin',
+    severity: 'INFO',
+    type: 'ORPHAN_CLEANUP_COMPLETED',
+  })
+
+  return { ok: true, orphanRef: ref }
 }
 
 export async function uploadPrivateDocument({
@@ -236,6 +330,7 @@ export async function uploadPrivateDocument({
 
   return {
     uploadId: insertedMeta?.id || null,
+    createdAt: insertedMeta?.created_at || '',
     bucket,
     storagePath,
     storageRef,

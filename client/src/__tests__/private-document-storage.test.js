@@ -27,10 +27,13 @@ import {
   PRIVATE_BUCKETS,
   uploadPrivateDocument,
   createPrivateSignedUrl,
+  cleanupOrphanedUpload,
+  retryOrphanedStorageCleanup,
   parsePrivateStorageRef,
   buildTenantStoragePath,
   validatePrivateDocument,
 } from '@/services/privateStorage.service'
+import { markPreviousUploadsReplaced } from '@/services/uploadMetadata.service'
 import { updateRestaurantProfile } from '@/services/restaurant.service'
 import { getAdminRestaurantDetails } from '@/lib/adminDataService'
 
@@ -416,6 +419,137 @@ describe('Phase 3: Private Document Storage & Security Hardening', () => {
 
     expect(saved.fssai_doc_url).toBe('supabase-storage://restaurant-legal-documents/new')
     expect(removeSpy).not.toHaveBeenCalled()
+  })
+
+  it('persists durable ORPHAN_CLEANUP_PENDING audit_logs record when Storage remove is denied', async () => {
+    mockStorageFrom.mockReturnValue({
+      remove: vi.fn(async () => ({ data: null, error: { message: 'new row violates row-level security policy' } })),
+    })
+
+    const auditInserts = []
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        update: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        insert: vi.fn((payload) => {
+          if (table === 'audit_logs') auditInserts.push(payload)
+          return Promise.resolve({ error: null })
+        }),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    const res = await cleanupOrphanedUpload({
+      bucket: PRIVATE_BUCKETS.PAYMENT_PROOF,
+      storagePath: `${REST_A}/1700-orphan.png`,
+      restaurantId: REST_A,
+      category: 'Payment Proof',
+      storageRef: `supabase-storage://restaurant-payment-proofs/${REST_A}/1700-orphan.png`,
+    })
+
+    expect(res.storageRemoved).toBe(false)
+    expect(res.auditPersisted).toBe(true)
+    expect(auditInserts[0]).toMatchObject({
+      restaurant_id: REST_A,
+      type: 'ORPHAN_CLEANUP_PENDING',
+      severity: 'WARNING',
+    })
+    expect(auditInserts[0].action).toContain(`supabase-storage://restaurant-payment-proofs/${REST_A}/1700-orphan.png`)
+  })
+
+  it('enforces admin auth, non-active guard, and Cloudinary refusal in retryOrphanedStorageCleanup', async () => {
+    mockVerifyAdminSession.mockResolvedValueOnce({ authenticated: false })
+    await expect(
+      retryOrphanedStorageCleanup({
+        bucket: PRIVATE_BUCKETS.LEGAL,
+        storagePath: `${REST_A}/orphan.pdf`,
+        restaurantId: REST_A,
+      })
+    ).rejects.toThrow('Unauthorized: Platform Admin authentication is required.')
+
+    // Refuses non-private bucket / legacy Cloudinary
+    await expect(
+      retryOrphanedStorageCleanup({
+        bucket: 'servora_logos',
+        storagePath: 'https://res.cloudinary.com/demo/logo.png',
+        restaurantId: REST_A,
+      })
+    ).rejects.toThrow(/Only private Supabase Storage buckets/)
+
+    // Refuses deleting currently active document
+    const activeRef = `supabase-storage://restaurant-legal-documents/${REST_A}/active-fssai.pdf`
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        limit: vi.fn(() => Promise.resolve({ data: [], error: null })),
+        maybeSingle: vi.fn(async () =>
+          table === 'restaurants' ? { data: { fssai_doc_url: activeRef }, error: null } : { data: null, error: null }
+        ),
+      }
+      return chain
+    })
+
+    await expect(
+      retryOrphanedStorageCleanup({
+        bucket: PRIVATE_BUCKETS.LEGAL,
+        storagePath: `${REST_A}/active-fssai.pdf`,
+        restaurantId: REST_A,
+      })
+    ).rejects.toThrow(/currently referenced as an active document/)
+
+    // Succeeds for unreferenced orphan and logs ORPHAN_CLEANUP_COMPLETED
+    const removeSpy = vi.fn(async () => ({ data: [], error: null }))
+    mockStorageFrom.mockReturnValue({ remove: removeSpy })
+    const auditInserts = []
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        limit: vi.fn(() => Promise.resolve({ data: [], error: null })),
+        maybeSingle: vi.fn(async () => ({ data: { fssai_doc_url: '' }, error: null })),
+        update: vi.fn(() => chain),
+        insert: vi.fn((payload) => {
+          if (table === 'audit_logs') auditInserts.push(payload)
+          return Promise.resolve({ error: null })
+        }),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    const done = await retryOrphanedStorageCleanup({
+      bucket: PRIVATE_BUCKETS.LEGAL,
+      storagePath: `${REST_A}/dead-orphan.pdf`,
+      restaurantId: REST_A,
+      uploadId: 'up-orphan-1',
+    })
+    expect(done.ok).toBe(true)
+    expect(removeSpy).toHaveBeenCalledWith([`${REST_A}/dead-orphan.pdf`])
+    expect(auditInserts[0].type).toBe('ORPHAN_CLEANUP_COMPLETED')
+  })
+
+  it('scopes markPreviousUploadsReplaced to records created before the new upload timestamp', async () => {
+    const ltSpy = vi.fn(async () => ({ error: null }))
+    mockFrom.mockImplementation(() => {
+      const chain = {
+        update: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        neq: vi.fn(() => chain),
+        lt: (...args) => ltSpy(...args),
+      }
+      return chain
+    })
+
+    await markPreviousUploadsReplaced({
+      restaurantId: REST_A,
+      category: 'FSSAI Document',
+      excludeUploadId: 'up-2',
+      createdBefore: '2026-11-29T10:30:00Z',
+    })
+
+    expect(ltSpy).toHaveBeenCalledWith('created_at', '2026-11-29T10:30:00Z')
   })
 })
 

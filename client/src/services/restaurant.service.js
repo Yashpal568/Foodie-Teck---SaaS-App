@@ -292,6 +292,7 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
       category: 'FSSAI Document',
       excludeUploadId: newFssaiUpload.uploadId,
       excludeFileUrl: newFssaiUpload.storageRef,
+      createdBefore: newFssaiUpload.createdAt,
     })
     if (!replaceRes.ok) {
       console.warn('[RestaurantService] Previous FSSAI metadata replacement notice:', replaceRes.error)
