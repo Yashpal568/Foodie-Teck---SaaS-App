@@ -339,165 +339,236 @@ export default function PricingPage() {
       </section>
 
       {/* ─── Responsive Pricing Grid ─────────────────────────────────────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-        {visiblePlans.length === 1 ? (
-          visiblePlans.map((p) => (
-            <motion.div
-              key={p.name}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="rounded-3xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
-            >
-              {/* Left Summary & Primary Action */}
-              <div className="lg:col-span-5 bg-slate-950 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
-                <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-blue-600/20 blur-3xl pointer-events-none" />
-                <div className="relative z-10 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black uppercase tracking-widest text-blue-400">{p.name}</span>
-                    {p.popular && (
-                      <Badge className="bg-blue-600 text-white border-none text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
-                        Most Popular
-                      </Badge>
-                    )}
-                  </div>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+        {(() => {
+          const welcomePlan =
+            visiblePlans.length > 1
+              ? visiblePlans.find((p) => p.isWelcomePlan)
+              : null
+          const gridPlans = welcomePlan
+            ? visiblePlans.filter((p) => p.id !== welcomePlan.id)
+            : visiblePlans
 
-                  <div className="flex items-baseline gap-1.5 pt-1">
-                    <span className="text-xl sm:text-2xl font-bold text-slate-400">₹</span>
-                    <span className="text-4xl sm:text-5xl font-black tracking-tight">{String(p.price).replace('₹', '')}</span>
-                    <div className="ml-1.5">
-                      <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">{p.unitText || '/ 3 Months'}</p>
-                      <p className="text-[11px] font-semibold text-emerald-400">
-                        ₹{p.monthlyEquivalent || Math.round(p.price / Math.max(1, (p.durationDays || 90) / 30))}/mo effective
-                      </p>
-                    </div>
-                  </div>
+          const getShortCta = (p) => {
+            if (isProcessing && targetPlan?.name === p.name) return 'Opening Payment...'
+            if (p.isWelcomePlan) return `Claim Welcome Offer — ₹${Number(p.price).toLocaleString('en-IN')}`
+            const baseName = String(p.name || 'Plan').replace(/\s+(Quarterly|Annual)$/i, '').trim()
+            return `Select ${baseName}`
+          }
 
-                  <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
-                    {p.desc}
-                  </p>
-                </div>
-
-                <div className="relative z-10 mt-6 pt-5 border-t border-white/10 space-y-3">
-                  <Button
-                    className="w-full h-12 rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider bg-blue-600 hover:bg-blue-500 text-white transition-all active:scale-98 shadow-lg shadow-blue-600/30 group cursor-pointer"
-                    disabled={isProcessing}
-                    onClick={() => selectPlan(p)}
-                  >
-                    {isProcessing && targetPlan?.name === p.name ? 'Opening Payment...' : `Purchase ${p.name}`}
-                    <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                  <p className="text-[11px] text-slate-400 font-semibold text-center">
-                    Instant UPI QR + UTR verification · 0% order commission
-                  </p>
-                </div>
-              </div>
-
-              {/* Right 2-Column Features */}
-              <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white">
-                <p className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">
-                  Everything Included
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  {(p.features || defaultPlans[0].features).map((f) => (
-                    <div key={f} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
-                      <div className="w-5 h-5 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-                        <CheckCircle className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">{f}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          ))
-        ) : (
-          <div className={cn(
-            "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch",
-            visiblePlans.length === 3 && "lg:grid-cols-3",
-            visiblePlans.length >= 4 && "lg:grid-cols-2 xl:grid-cols-4"
-          )}>
-            {visiblePlans.map((p, idx) => (
+          if (gridPlans.length === 1 && !welcomePlan) {
+            return gridPlans.map((p) => (
               <motion.div
-                key={p.id || p.name}
+                key={p.name}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.08, duration: 0.4 }}
-                className={cn(
-                  "p-6 sm:p-7 rounded-3xl border transition-all duration-300 flex flex-col relative overflow-hidden",
-                  p.popular
-                    ? "bg-slate-950 text-white border-blue-800 shadow-xl shadow-blue-950/15"
-                    : "bg-white text-slate-900 border-slate-200 hover:border-slate-300 hover:shadow-lg"
-                )}
+                transition={{ duration: 0.4 }}
+                className="rounded-3xl border border-slate-200/80 bg-white shadow-xl shadow-slate-900/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
               >
-                {p.popular && (
-                  <div className="absolute top-0 right-0 px-3.5 py-1 bg-blue-600 text-white font-black text-[10px] rounded-bl-2xl uppercase tracking-widest flex items-center gap-1.5">
-                    <Sparkles className="w-3 h-3" />
-                    {p.isWelcomePlan ? 'Welcome Offer' : 'Most Popular'}
-                  </div>
-                )}
+                <div className="lg:col-span-5 bg-slate-950 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                  <div className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-blue-600/20 blur-3xl pointer-events-none" />
+                  <div className="relative z-10 space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-black uppercase tracking-widest text-blue-400">{p.name}</span>
+                      {p.popular && (
+                        <Badge className="bg-blue-600 text-white border-none text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" />
+                          Most Popular
+                        </Badge>
+                      )}
+                    </div>
 
-                <div className="mb-5">
-                  <h3 className={cn(
-                    "text-sm font-black uppercase tracking-wider mb-2",
-                    p.popular ? "text-blue-400" : "text-slate-500"
-                  )}>{p.name}</h3>
-                  <div className="flex items-baseline gap-1 mb-3">
-                    <span className="text-xl font-bold text-slate-400">₹</span>
-                    <span className="text-4xl font-black tracking-tight">{String(p.price).replace('₹', '')}</span>
-                    <div className="flex flex-col ml-1.5">
-                      <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">{p.unitText || '/ 3 Months'}</span>
-                      <span className="text-[10px] font-semibold text-emerald-400">
-                        ₹{p.monthlyEquivalent || Math.round(p.price / Math.max(1, (p.durationDays || 90) / 30))}/mo effective
+                    <div className="flex items-baseline gap-1.5 pt-1">
+                      <span className="text-xl sm:text-2xl font-bold text-slate-400">₹</span>
+                      <span className="text-4xl sm:text-5xl font-black tracking-tight">{Number(p.price).toLocaleString('en-IN')}</span>
+                      <div className="ml-1.5">
+                        <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">{p.unitText || '/ 3 Months'}</p>
+                        <p className="text-[11px] font-semibold text-emerald-400">
+                          ₹{p.monthlyEquivalent || Math.round(p.price / Math.max(1, (p.durationDays || 90) / 30))}/mo effective
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
+                      {p.desc}
+                    </p>
+                  </div>
+
+                  <div className="relative z-10 mt-6 pt-5 border-t border-white/10 space-y-3">
+                    <Button
+                      className="w-full h-12 rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider bg-blue-600 hover:bg-blue-500 text-white transition-all active:scale-98 shadow-lg shadow-blue-600/30 group cursor-pointer"
+                      disabled={isProcessing}
+                      onClick={() => selectPlan(p)}
+                    >
+                      {getShortCta(p)}
+                      <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                    <p className="text-[11px] text-slate-400 font-semibold text-center">
+                      Instant UPI QR + UTR verification · 0% order commission
+                    </p>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white">
+                  <p className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">
+                    Everything Included
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    {(p.features || defaultPlans[0].features).map((f) => (
+                      <div key={f} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100">
+                        <div className="w-5 h-5 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <CheckCircle className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs sm:text-sm font-bold text-slate-800 leading-snug">{f}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            ))
+          }
+
+          return (
+            <div className="space-y-8">
+              {/* Spotlight Welcome Offer Banner (Quarterly Tab) */}
+              {welcomePlan && (
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35 }}
+                  className="rounded-3xl border-2 border-indigo-500/80 bg-gradient-to-r from-indigo-50/70 via-white to-violet-50/70 p-6 sm:p-7 shadow-lg shadow-indigo-500/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+                >
+                  <div className="space-y-2 max-w-xl">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs">
+                        <Sparkles className="w-3 h-3" />
+                        One-Time Welcome Offer
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        90 Days • Unlimited Tables
                       </span>
                     </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+                      {welcomePlan.name}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                      {welcomePlan.desc}
+                    </p>
                   </div>
-                  <p className={cn(
-                    "text-xs sm:text-sm font-medium leading-relaxed",
-                    p.popular ? "text-slate-400" : "text-slate-500"
-                  )}>{p.desc}</p>
-                </div>
 
-                <Separator className={cn("my-4", p.popular ? "bg-white/10" : "bg-slate-100")} />
-
-                <div className="space-y-2.5 mb-6 flex-1">
-                  {(p.features || [
-                    `Up to ${p.tableLimit === 9999 ? 'Unlimited' : p.tableLimit} Tables`,
-                    "Digital Menu with QR",
-                    "Real-time Order Feed",
-                    "Basic Sales Reports",
-                    p.price > 2000 ? "Priority 24/7 Support" : "Email Support",
-                  ]).map((f) => (
-                    <div key={f} className="flex items-center gap-3">
-                      <div className={cn(
-                        "w-5 h-5 rounded-full flex items-center justify-center shrink-0",
-                        p.popular ? "bg-blue-600/20" : "bg-slate-100"
-                      )}>
-                        <CheckCircle className={cn("w-3.5 h-3.5", p.popular ? "text-blue-400" : "text-slate-900")} />
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 lg:gap-6 shrink-0">
+                    <div className="lg:text-right">
+                      <div className="flex items-baseline gap-1.5 lg:justify-end">
+                        <span className="text-3xl sm:text-4xl font-black text-slate-950 tracking-tight">
+                          ₹{Number(welcomePlan.price).toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs font-bold text-slate-500">/ 3 months</span>
                       </div>
-                      <span className="text-xs sm:text-sm font-bold opacity-90">{f}</span>
+                      <p className="text-xs font-bold text-emerald-600 mt-0.5">
+                        ₹{welcomePlan.monthlyEquivalent || Math.round(welcomePlan.price / 3)}/mo effective · 0% commission
+                      </p>
                     </div>
-                  ))}
-                </div>
+                    <Button
+                      className="h-12 px-6 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                      disabled={isProcessing}
+                      onClick={() => selectPlan(welcomePlan)}
+                    >
+                      <span>{getShortCta(welcomePlan)}</span>
+                      <ArrowRight className="w-4 h-4 ml-2 shrink-0" />
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
 
-                <Button
-                  className={cn(
-                    "w-full h-11 px-4 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wide transition-all active:scale-95 shadow-md group cursor-pointer",
-                    p.popular
-                      ? "bg-blue-600 text-white hover:bg-blue-500"
-                      : "bg-slate-950 text-white hover:bg-black"
-                  )}
-                  disabled={isProcessing}
-                  onClick={() => selectPlan(p)}
-                >
-                  <span className="truncate">{isProcessing && targetPlan?.name === p.name ? 'Opening Payment...' : `Purchase ${p.name}`}</span>
-                  <ArrowRight className="w-4 h-4 ml-1.5 shrink-0 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </motion.div>
-            ))}
-          </div>
-        )}
+              {/* Clean 3-Column Tier Grid */}
+              <div className={cn(
+                "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-2",
+                gridPlans.length >= 3 && "lg:grid-cols-3"
+              )}>
+                {gridPlans.map((p, idx) => (
+                  <motion.div
+                    key={p.id || p.name}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.06, duration: 0.35 }}
+                    className={cn(
+                      "p-6 sm:p-7 rounded-3xl transition-all duration-300 flex flex-col justify-between relative bg-white",
+                      p.popular
+                        ? "border-2 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-1 ring-indigo-500/10"
+                        : "border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-lg"
+                    )}
+                  >
+                    {p.popular && (
+                      <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-3.5 py-1 rounded-full text-[11px] font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        Most Popular
+                      </span>
+                    )}
+
+                    <div>
+                      <div className="mb-5">
+                        <h3 className={cn(
+                          "text-sm font-black uppercase tracking-wider mb-2",
+                          p.popular ? "text-indigo-600" : "text-slate-500"
+                        )}>{p.name}</h3>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-4xl font-black tracking-tight text-slate-950">
+                            ₹{Number(p.price).toLocaleString('en-IN')}
+                          </span>
+                          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                            {p.unitText || '/ month'}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-emerald-600 mt-1">
+                          ₹{p.monthlyEquivalent || Math.round(p.price / Math.max(1, (p.durationDays || 30) / 30))}/mo effective · 0% commission
+                        </p>
+                        <p className="text-xs sm:text-sm font-medium text-slate-500 leading-relaxed mt-3 min-h-[40px]">
+                          {p.desc}
+                        </p>
+                      </div>
+
+                      <Separator className="my-4 bg-slate-100" />
+
+                      <div className="space-y-2.5 mb-7">
+                        {(p.features || [
+                          `Up to ${p.tableLimit === 9999 ? 'Unlimited' : p.tableLimit} Tables`,
+                          "Digital Menu with QR",
+                          "Real-time Order Feed",
+                          "Basic Sales Reports",
+                          p.price > 2000 ? "Priority 24/7 Support" : "Email Support",
+                        ]).map((f) => (
+                          <div key={f} className="flex items-center gap-2.5">
+                            <div className={cn(
+                              "w-5 h-5 rounded-full flex items-center justify-center shrink-0",
+                              p.popular ? "bg-indigo-50" : "bg-slate-100"
+                            )}>
+                              <CheckCircle className={cn("w-3.5 h-3.5", p.popular ? "text-indigo-600" : "text-slate-700")} />
+                            </div>
+                            <span className="text-xs sm:text-sm font-semibold text-slate-700">{f}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Button
+                      className={cn(
+                        "w-full h-11 px-5 rounded-full font-bold text-xs sm:text-sm transition-all active:scale-95 shadow-sm group cursor-pointer",
+                        p.popular
+                          ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20"
+                          : "bg-slate-950 hover:bg-slate-800 text-white"
+                      )}
+                      disabled={isProcessing}
+                      onClick={() => selectPlan(p)}
+                    >
+                      <span>{getShortCta(p)}</span>
+                      <ArrowRight className="w-4 h-4 ml-1.5 shrink-0 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
       </section>
 
       {/* ─── Responsive FAQ Section ──────────────────────────────────────── */}
