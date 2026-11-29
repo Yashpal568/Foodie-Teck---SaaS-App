@@ -294,7 +294,10 @@ export default function PricingSection() {
   const scrollSlider = (direction) => {
     if (!sliderRef.current) return
     const container = sliderRef.current
-    const step = Math.max(320, Math.round(container.clientWidth * 0.72))
+    const step =
+      container.clientWidth < 640
+        ? container.clientWidth + 24
+        : Math.max(320, Math.round(container.clientWidth * 0.72))
     container.scrollBy({
       left: direction === 'next' ? step : -step,
       behavior: 'smooth',
@@ -359,11 +362,11 @@ export default function PricingSection() {
           </p>
 
           {/* Monthly / Quarterly / Annual Billing Toggle */}
-          <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200">
+          <div className="mt-7 inline-flex flex-nowrap items-center justify-center gap-0.5 sm:gap-1 p-1 rounded-full bg-slate-100 border border-slate-200 max-w-full">
             <button
               type="button"
               onClick={() => handleBillingChange('monthly')}
-              className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+              className={`px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all ${
                 billing === 'monthly'
                   ? 'bg-navy-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-navy-900'
@@ -374,29 +377,31 @@ export default function PricingSection() {
             <button
               type="button"
               onClick={() => handleBillingChange('quarterly')}
-              className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1 sm:gap-1.5 ${
                 billing === 'quarterly'
                   ? 'bg-navy-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-navy-900'
               }`}
             >
               <span>Quarterly</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700">
-                ₹2,100 Welcome
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-brand-100 text-brand-700 whitespace-nowrap">
+                <span className="sm:hidden">₹2,100</span>
+                <span className="hidden sm:inline">₹2,100 Welcome</span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => handleBillingChange('annual')}
-              className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 ${
+              className={`px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1 sm:gap-1.5 ${
                 billing === 'annual'
                   ? 'bg-navy-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-navy-900'
               }`}
             >
               <span>Annual</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                Save 20%
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-700 whitespace-nowrap">
+                <span className="sm:hidden">-20%</span>
+                <span className="hidden sm:inline">Save 20%</span>
               </span>
             </button>
           </div>
@@ -434,7 +439,7 @@ export default function PricingSection() {
         {/* Slidable Cards Track */}
         <div
           ref={sliderRef}
-          className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-1 items-stretch"
+          className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-0 sm:px-1 items-stretch"
         >
           {visiblePlans.map((plan) => {
             const shownPrice = plan.displayPrice ?? plan.price
@@ -445,7 +450,7 @@ export default function PricingSection() {
             return (
               <div
                 key={plan.id}
-                className={`snap-start shrink-0 w-[85vw] sm:w-[340px] lg:w-[calc((100%-3rem)/3)] min-h-[440px] rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative ${
+                className={`snap-center sm:snap-start shrink-0 w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] min-h-[440px] rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative ${
                   plan.popular ? 'surface-card-featured' : 'surface-card'
                 }`}
               >
