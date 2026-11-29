@@ -326,7 +326,7 @@ export default function SubscriptionLockOverlay({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-50/90 text-slate-900 flex flex-col justify-between overflow-y-auto font-sans">
+    <div className="fixed inset-0 z-50 bg-slate-50/90 text-slate-900 flex flex-col overflow-y-auto overflow-x-hidden font-sans">
       
       {/* ── Clean SaaS Grid & Soft Ambient Glow ── */}
       <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] bg-size-[24px_24px] opacity-40" />
@@ -384,7 +384,7 @@ export default function SubscriptionLockOverlay({
       </header>
 
       {/* ── Main Content Area ── */}
-      <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 my-auto flex flex-col items-center justify-center relative z-20">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col items-center justify-start lg:justify-center relative z-20">
         
         <AnimatePresence mode="wait">
           {viewMode === 'WAITING_WINDOW' ? (
@@ -398,24 +398,24 @@ export default function SubscriptionLockOverlay({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.24, ease: 'easeOut' }}
-              className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+              className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start"
             >
               {/* LEFT COLUMN: Dark Hero Header + White Details Card */}
-              <div className="lg:col-span-6 bg-white border border-slate-200/90 rounded-3xl shadow-xl shadow-slate-900/5 overflow-hidden">
+              <div className="lg:col-span-6 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-900/5 overflow-hidden">
                 {/* Dark Indigo/Midnight Header Band */}
-                <div className="bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 sm:p-7 text-white relative overflow-hidden">
+                <div className="bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 p-5 sm:p-7 text-white relative overflow-hidden">
                   <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
                   <div className="relative z-10">
-                    <div className="flex items-start gap-4">
-                      <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
                         isApproved
                           ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-400'
                           : 'bg-amber-400/15 border-amber-400/30 text-amber-400'
                       }`}>
                         {isApproved ? (
-                          <CheckCircle2 className="w-6 h-6 animate-bounce" />
+                          <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 animate-bounce" />
                         ) : (
-                          <Clock className="w-6 h-6" />
+                          <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
                         )}
                       </div>
                       <div className="min-w-0">
@@ -427,7 +427,7 @@ export default function SubscriptionLockOverlay({
                           <span className={`w-1.5 h-1.5 rounded-full ${isApproved ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
                           {isApproved ? 'Approved & Active' : 'Live Admin Queue'}
                         </span>
-                        <h2 className="mt-2 text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
+                        <h2 className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-black tracking-tight text-white leading-tight">
                           {isApproved ? 'Subscription Activated!' : 'Payment Verification Pending'}
                         </h2>
                       </div>
@@ -440,12 +440,12 @@ export default function SubscriptionLockOverlay({
                     </p>
 
                     {/* Progress Row */}
-                    <div className="mt-5 pt-4 border-t border-white/10">
-                      <div className="flex items-center justify-between text-[11px] font-semibold mb-2">
+                    <div className="mt-4 sm:mt-5 pt-3.5 sm:pt-4 border-t border-white/10">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-semibold mb-2">
                         <span className={isApproved ? 'text-emerald-300' : 'text-amber-300'}>
                           {isApproved ? 'Verification complete • Unlocking' : 'Reviewing UPI transfer • Priority Queue'}
                         </span>
-                        <span className="font-mono text-slate-300">
+                        <span className="font-mono text-slate-300 shrink-0">
                           {isApproved ? 'Done' : `Auto-check in ${heartbeatTime}s`}
                         </span>
                       </div>
@@ -546,10 +546,10 @@ export default function SubscriptionLockOverlay({
               </div>
 
               {/* RIGHT COLUMN: Live Timeline Queue + Unlocking Modules */}
-              <div className="lg:col-span-6 space-y-5">
+              <div className="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5">
                 {/* Card 1: Live Timeline Queue */}
-                <div className="bg-white border border-slate-200/90 rounded-3xl shadow-lg shadow-slate-900/5 p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-900/5 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                         <Activity className="w-4 h-4" />
@@ -650,8 +650,8 @@ export default function SubscriptionLockOverlay({
                 </div>
 
                 {/* Card 2: Unlocking Modules */}
-                <div className="bg-white border border-slate-200/90 rounded-3xl shadow-lg shadow-slate-900/5 p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-900/5 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <span className="text-[11px] font-black uppercase tracking-wider text-indigo-600 truncate">
                       Unlocking for {merchantName || 'Your Restaurant'}
                     </span>
