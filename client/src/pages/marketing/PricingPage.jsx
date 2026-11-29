@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle, ArrowRight, Zap, ShieldCheck, BarChart3, Users, QrCode, Smartphone, MessageCircle } from 'lucide-react'
+import { CheckCircle, ArrowRight, Zap, ShieldCheck, BarChart3, Users, QrCode, Smartphone, MessageCircle, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -60,6 +60,7 @@ const faqs = [
 export default function PricingPage() {
   const navigate = useNavigate()
   const [plans, setPlans] = useState(defaultPlans)
+  const [billing, setBilling] = useState('monthly')
   const [isProcessing, setIsProcessing] = useState(false)
   const [targetPlan, setTargetPlan] = useState(null)
   const [showPaymentModal, setShowPaymentModal] = useState(false)
@@ -77,6 +78,12 @@ export default function PricingPage() {
            if (saved) {
               const parsed = JSON.parse(saved)
               if (parsed?.name) setIntendedPlanName(parsed.name)
+              const savedCycle = String(parsed?.cycleId || '').toUpperCase()
+              if (savedCycle === '3_MONTHS' || savedCycle === 'QUARTERLY' || parsed?.durationDays === 90) {
+                setBilling('quarterly')
+              } else if (savedCycle === 'ANNUALLY' || Number(parsed?.durationDays) >= 360) {
+                setBilling('annual')
+              }
            }
         } catch {
            // ignore storage parse failure
@@ -88,20 +95,25 @@ export default function PricingPage() {
         try {
            const { data: dbPlans } = await supabase.from('subscription_plans').select('*').order('price', { ascending: true })
            if (dbPlans && dbPlans.length > 0) {
-              setPlans(dbPlans.map(p => {
+              const activeDbPlans = dbPlans.filter((p) => p.active !== false)
+              setPlans(activeDbPlans.map(p => {
                  const parsed = parsePlanCycle(p)
+                 const rawCycle = (parsed.cycleId || '').toUpperCase()
+                 const isQuarterly = rawCycle === '3_MONTHS' || rawCycle === 'QUARTERLY' || parsed.durationDays === 90
+                 const isAnnual = rawCycle === 'ANNUALLY' || parsed.durationDays >= 360
                  return {
                     id: p.id || `PLN-${p.name}`,
                     name: p.name,
                     price: parseInt(p.price || 2100),
                     durationDays: parsed.durationDays,
-                    cycleId: parsed.cycleId,
+                    cycleId: isQuarterly ? '3_MONTHS' : isAnnual ? 'ANNUALLY' : 'MONTHLY',
                     cycle: parsed.cycle,
                     unitText: parsed.unitText,
                     monthlyEquivalent: parsed.monthlyEquivalent,
                     tableLimit: parseInt(p.table_limit || p.tableLimit || 9999),
                     color: p.color || 'blue',
                     popular: p.popular || false,
+                    isWelcomePlan: p.id === 'PLN-UNLIMITED' || String(p.name || '').toLowerCase().includes('welcome'),
                     desc: parsed.cleanDescription || 'Complete feature access for venues.',
                     features: p.features || null
                  }
@@ -208,6 +220,25 @@ export default function PricingPage() {
     }
   }
 
+  const monthlyPlans = plans.filter((p) => p.cycleId === 'MONTHLY')
+  const quarterlyPlans = plans.filter((p) => p.cycleId === '3_MONTHS')
+  const annualPlans = plans.filter((p) => p.cycleId === 'ANNUALLY')
+
+  const visiblePlans =
+    plans.length <= 1
+      ? plans
+      : billing === 'quarterly'
+      ? quarterlyPlans.length > 0
+        ? quarterlyPlans
+        : plans
+      : billing === 'annual'
+      ? annualPlans.length > 0
+        ? annualPlans
+        : plans
+      : monthlyPlans.length > 0
+      ? monthlyPlans
+      : plans
+
   return (
     <div className="overflow-hidden">
       <Helmet>
@@ -252,12 +283,65 @@ export default function PricingPage() {
             {intendedPlanName ? ` (Selected: ${intendedPlanName})` : ''}.
           </div>
         )}
+
+        {plans.length > 1 && (
+          <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setBilling('monthly')}
+              className={cn(
+                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer",
+                billing === 'monthly'
+                  ? "bg-slate-950 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-950"
+              )}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBilling('quarterly')}
+              className={cn(
+                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
+                billing === 'quarterly'
+                  ? "bg-slate-950 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-950"
+              )}
+            >
+              <span>Quarterly</span>
+              <span className={cn(
+                "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                billing === 'quarterly' ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-700"
+              )}>
+                ₹2,100 Welcome
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBilling('annual')}
+              className={cn(
+                "px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer",
+                billing === 'annual'
+                  ? "bg-slate-950 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-950"
+              )}
+            >
+              <span>Annual</span>
+              <span className={cn(
+                "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                billing === 'annual' ? "bg-emerald-500 text-white" : "bg-emerald-100 text-emerald-700"
+              )}>
+                Save 20%
+              </span>
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ─── Responsive Pricing Grid ─────────────────────────────────────── */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
-        {plans.length === 1 ? (
-          plans.map((p) => (
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24">
+        {visiblePlans.length === 1 ? (
+          visiblePlans.map((p) => (
             <motion.div
               key={p.name}
               initial={{ opacity: 0, y: 20 }}
@@ -273,7 +357,7 @@ export default function PricingPage() {
                     <span className="text-xs font-black uppercase tracking-widest text-blue-400">{p.name}</span>
                     {p.popular && (
                       <Badge className="bg-blue-600 text-white border-none text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 flex items-center gap-1">
-                        <Star className="w-3 h-3 fill-white" />
+                        <Sparkles className="w-3 h-3" />
                         Most Popular
                       </Badge>
                     )}
@@ -331,11 +415,12 @@ export default function PricingPage() {
         ) : (
           <div className={cn(
             "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch",
-            plans.length >= 3 && "lg:grid-cols-3"
+            visiblePlans.length === 3 && "lg:grid-cols-3",
+            visiblePlans.length >= 4 && "lg:grid-cols-2 xl:grid-cols-4"
           )}>
-            {plans.map((p, idx) => (
+            {visiblePlans.map((p, idx) => (
               <motion.div
-                key={p.name}
+                key={p.id || p.name}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.08, duration: 0.4 }}
@@ -347,9 +432,9 @@ export default function PricingPage() {
                 )}
               >
                 {p.popular && (
-                  <div className="absolute top-0 right-0 px-4 py-1.5 bg-blue-600 text-white font-black text-[10px] rounded-bl-2xl uppercase tracking-widest flex items-center gap-1.5">
-                    <Star className="w-3 h-3 fill-white" />
-                    Most Popular
+                  <div className="absolute top-0 right-0 px-3.5 py-1 bg-blue-600 text-white font-black text-[10px] rounded-bl-2xl uppercase tracking-widest flex items-center gap-1.5">
+                    <Sparkles className="w-3 h-3" />
+                    {p.isWelcomePlan ? 'Welcome Offer' : 'Most Popular'}
                   </div>
                 )}
 
@@ -398,7 +483,7 @@ export default function PricingPage() {
 
                 <Button
                   className={cn(
-                    "w-full h-11 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wide transition-all active:scale-95 shadow-md group cursor-pointer",
+                    "w-full h-11 px-4 rounded-xl font-bold text-[11px] sm:text-xs uppercase tracking-wide transition-all active:scale-95 shadow-md group cursor-pointer",
                     p.popular
                       ? "bg-blue-600 text-white hover:bg-blue-500"
                       : "bg-slate-950 text-white hover:bg-black"
@@ -406,8 +491,8 @@ export default function PricingPage() {
                   disabled={isProcessing}
                   onClick={() => selectPlan(p)}
                 >
-                  {isProcessing && targetPlan?.name === p.name ? 'Opening Payment...' : `Purchase ${p.name}`}
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                  <span className="truncate">{isProcessing && targetPlan?.name === p.name ? 'Opening Payment...' : `Purchase ${p.name}`}</span>
+                  <ArrowRight className="w-4 h-4 ml-1.5 shrink-0 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </motion.div>
             ))}
@@ -495,6 +580,25 @@ export default function PricingPage() {
 }
 
 function Star({ className }) {
+  const monthlyPlans = plans.filter((p) => p.cycleId === 'MONTHLY')
+  const quarterlyPlans = plans.filter((p) => p.cycleId === '3_MONTHS')
+  const annualPlans = plans.filter((p) => p.cycleId === 'ANNUALLY')
+
+  const visiblePlans =
+    plans.length <= 1
+      ? plans
+      : billing === 'quarterly'
+      ? quarterlyPlans.length > 0
+        ? quarterlyPlans
+        : plans
+      : billing === 'annual'
+      ? annualPlans.length > 0
+        ? annualPlans
+        : plans
+      : monthlyPlans.length > 0
+      ? monthlyPlans
+      : plans
+
   return (
     <svg 
       className={className} 
