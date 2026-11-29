@@ -9,6 +9,9 @@ vi.mock('../lib/adminAuth', () => ({
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    auth: {
+      getUser: vi.fn(async () => ({ data: { user: { id: 'owner-101' } }, error: null })),
+    },
     from: (...args) => mockFrom(...args),
   },
 }))
@@ -26,6 +29,11 @@ import {
   getAdminRestaurantDetails,
   computeRestaurantOnboarding,
 } from '../lib/adminDataService'
+import {
+  recordRestaurantUpload,
+  markRestaurantUploadDeleted,
+  ASSET_VISIBILITY_BY_CATEGORY,
+} from '../services/uploadMetadata.service'
 
 function buildTableMock(tableMap) {
   return (table) => {
@@ -275,5 +283,185 @@ describe('Admin Restaurant Data & Upload Visibility', () => {
 
     expect(result.completedCount).toBe(5)
     expect(result.pct).toBe(100)
+  })
+
+  it('exposes Phase 2 owner, split address, FSSAI, payment proof, security classification, and replacement history', async () => {
+    const eqRecorded = {}
+    const recordEq = (table) => (col, val) => {
+      eqRecorded[table] = eqRecorded[table] || []
+      eqRecorded[table].push([col, val])
+    }
+
+    mockFrom.mockImplementation(
+      buildTableMock({
+        restaurants: {
+          onEq: recordEq('restaurants'),
+          data: {
+            id: 'rest-202',
+            owner_id: 'owner-202',
+            owner_name: 'Vikram Mehta',
+            business_name: 'Royal Tandoor',
+            restaurant_type: 'Fine Dining',
+            email: 'vikram@royaltandoor.in',
+            phone: '+91 98222 33445',
+            address: '18 Residency Road',
+            city: 'Bengaluru',
+            state: 'Karnataka',
+            pin_code: '560025',
+            gstin: '29AABCR1234F1Z2',
+            fssai_number: '11223344556677',
+            fssai_doc_url: 'https://res.cloudinary.com/demo/image/upload/v1/servora/tenants/rest-202/servora_fssai_docs/fssai.png',
+            status: 'Active',
+            logo_url: 'https://res.cloudinary.com/demo/image/upload/v2/servora/tenants/rest-202/servora_logos/logo-v2.png',
+            cover_url: null,
+            created_at: '2026-11-01T10:00:00Z',
+          },
+        },
+        gst_settings: { onEq: recordEq('gst_settings'), data: null },
+        subscriptions: { onEq: recordEq('subscriptions'), data: [] },
+        payment_verifications: {
+          onEq: recordEq('payment_verifications'),
+          data: [
+            {
+              id: 'pv-202',
+              restaurant_id: 'rest-202',
+              utr_number: '998877665544',
+              payment_proof_url: 'https://res.cloudinary.com/demo/image/upload/v1/servora/tenants/rest-202/servora_payment_proofs/upi-proof.jpg',
+              status: 'PENDING_APPROVAL',
+              amount: 999,
+              created_at: '2026-11-29T09:00:00Z',
+            },
+          ],
+        },
+        menu_items: { onEq: recordEq('menu_items'), data: [] },
+        qr_codes: { onEq: recordEq('qr_codes'), count: 8 },
+        restaurant_uploads: {
+          onEq: recordEq('restaurant_uploads'),
+          data: [
+            {
+              id: 'up-logo-v2',
+              restaurant_id: 'rest-202',
+              uploaded_by: 'owner-202',
+              category: 'Logo',
+              visibility: 'public_media',
+              storage_provider: 'cloudinary',
+              storage_path: 'servora/tenants/rest-202/servora_logos/logo-v2',
+              file_url: 'https://res.cloudinary.com/demo/image/upload/v2/servora/tenants/rest-202/servora_logos/logo-v2.png',
+              original_filename: 'royal-logo-v2.png',
+              mime_type: 'image/png',
+              file_size: 48210,
+              status: 'active',
+              created_at: '2026-11-29T08:00:00Z',
+            },
+            {
+              id: 'up-logo-v1',
+              restaurant_id: 'rest-202',
+              uploaded_by: 'owner-202',
+              category: 'Logo',
+              visibility: 'public_media',
+              storage_provider: 'cloudinary',
+              storage_path: 'servora/tenants/rest-202/servora_logos/logo-v1',
+              file_url: 'https://res.cloudinary.com/demo/image/upload/v1/servora/tenants/rest-202/servora_logos/logo-v1.png',
+              original_filename: 'royal-logo-v1.png',
+              mime_type: 'image/png',
+              file_size: 32000,
+              status: 'replaced',
+              created_at: '2026-11-01T10:05:00Z',
+              replaced_at: '2026-11-29T08:00:00Z',
+            },
+          ],
+        },
+      })
+    )
+
+    const details = await getAdminRestaurantDetails('rest-202')
+
+    expect(details.restaurant.owner_name).toBe('Vikram Mehta')
+    expect(details.restaurant.city).toBe('Bengaluru')
+    expect(details.restaurant.state).toBe('Karnataka')
+    expect(details.restaurant.pin_code).toBe('560025')
+    expect(details.restaurant.fssai_number).toBe('11223344556677')
+    expect(eqRecorded.restaurant_uploads).toEqual([['restaurant_id', 'rest-202']])
+
+    // Active assets: Logo (from restaurant_uploads with real fileSize), FSSAI Document, Payment Proof
+    expect(details.uploadedAssets.map((a) => a.category)).toEqual([
+      'Logo',
+      'FSSAI Document',
+      'Payment Proof',
+    ])
+    expect(details.uploadedAssets[0]).toMatchObject({
+      originalFilename: 'royal-logo-v2.png',
+      fileSize: 48210,
+      visibility: 'public_media',
+    })
+    expect(details.uploadedAssets[1].visibility).toBe('private_legal')
+    expect(details.uploadedAssets[2].visibility).toBe('private_payment_proof')
+
+    // Replacement history preserved in uploadHistory
+    expect(details.uploadHistory.some((h) => h.verificationStatus === 'replaced' && h.originalFilename === 'royal-logo-v1.png')).toBe(true)
+  })
+
+  it('records upload metadata with replacement and deletion lifecycle', async () => {
+    const ops = []
+    mockFrom.mockImplementation((table) => {
+      const chain = {
+        update: vi.fn((payload) => {
+          ops.push({ type: 'update', table, payload })
+          return chain
+        }),
+        insert: vi.fn((payload) => {
+          ops.push({ type: 'insert', table, payload })
+          return chain
+        }),
+        select: vi.fn(() => chain),
+        eq: vi.fn(() => chain),
+        maybeSingle: vi.fn(async () => ({ data: { id: 'up-new' }, error: null })),
+        then: (resolve) => Promise.resolve({ error: null }).then(resolve),
+      }
+      return chain
+    })
+
+    const rid = '11111111-1111-4111-8111-111111111111'
+    await recordRestaurantUpload({
+      restaurantId: rid,
+      category: 'Payment Proof',
+      fileUrl: 'https://res.cloudinary.com/demo/image/upload/v1/proof.png',
+      storagePath: 'servora/tenants/1111/servora_payment_proofs/proof',
+      originalFilename: 'gpay-receipt.png',
+      mimeType: 'image/png',
+      fileSize: 102400,
+      relatedEntityId: '123456789012',
+      replaceExistingActive: true,
+    })
+
+    expect(ops[0]).toMatchObject({
+      type: 'update',
+      table: 'restaurant_uploads',
+      payload: expect.objectContaining({ status: 'replaced' }),
+    })
+    expect(ops[1]).toMatchObject({
+      type: 'insert',
+      table: 'restaurant_uploads',
+      payload: expect.objectContaining({
+        restaurant_id: rid,
+        category: 'Payment Proof',
+        visibility: ASSET_VISIBILITY_BY_CATEGORY['Payment Proof'],
+        original_filename: 'gpay-receipt.png',
+        file_size: 102400,
+        status: 'active',
+      }),
+    })
+
+    await markRestaurantUploadDeleted({
+      restaurantId: rid,
+      category: 'Payment Proof',
+      fileUrl: 'https://res.cloudinary.com/demo/image/upload/v1/proof.png',
+    })
+
+    expect(ops[2]).toMatchObject({
+      type: 'update',
+      table: 'restaurant_uploads',
+      payload: expect.objectContaining({ status: 'deleted' }),
+    })
   })
 })

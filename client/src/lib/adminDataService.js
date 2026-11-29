@@ -97,6 +97,7 @@ export const getAdminPlatformData = async () => {
           plan: (v.plan_name || 'PRO').toUpperCase(),
           amount: parseInt(v.amount || 2499),
           utr: v.utr_number || 'N/A',
+          paymentProofUrl: v.payment_proof_url || '',
           createdAt: new Date(v.created_at || Date.now()).toLocaleString()
         })
       }
@@ -163,8 +164,7 @@ export const recordPendingPayment = async (paymentObj) => {
   const cleanUtr = (paymentObj.utrNumber || '').trim().toUpperCase()
   const cleanEmail = (paymentObj.merchantEmail || '').trim().toLowerCase()
 
-  // Insert a fresh PENDING_APPROVAL row (non-admin merchants cannot UPDATE under RLS)
-  const { error: pvError } = await supabase.from('payment_verifications').insert({
+  const basePayload = {
     restaurant_id: paymentObj.restaurantId,
     merchant_name: paymentObj.merchantName,
     email: cleanEmail,
@@ -173,7 +173,18 @@ export const recordPendingPayment = async (paymentObj) => {
     utr_number: cleanUtr,
     status: 'PENDING_APPROVAL',
     created_at: new Date().toISOString()
+  }
+
+  // Insert a fresh PENDING_APPROVAL row (non-admin merchants cannot UPDATE under RLS)
+  let { error: pvError } = await supabase.from('payment_verifications').insert({
+    ...basePayload,
+    ...(paymentObj.paymentProofUrl ? { payment_proof_url: paymentObj.paymentProofUrl } : {})
   })
+
+  if (pvError && String(pvError.message || '').toLowerCase().includes('payment_proof_url')) {
+    const retry = await supabase.from('payment_verifications').insert(basePayload)
+    pvError = retry.error
+  }
 
   if (pvError) {
     throw pvError
@@ -435,7 +446,7 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
   if (restErr) throw restErr
   if (!restaurant) throw new Error('Restaurant record not found.')
 
-  const [gstRes, subsRes, verifsRes, menuRes, qrRes] = await Promise.all([
+  const [gstRes, subsRes, verifsRes, menuRes, qrRes, uploadsRes] = await Promise.all([
     supabase.from('gst_settings').select('*').eq('restaurant_id', restaurantId).maybeSingle(),
     supabase
       .from('subscriptions')
@@ -453,6 +464,13 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
       .eq('restaurant_id', restaurantId)
       .order('created_at', { ascending: false }),
     supabase.from('qr_codes').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId),
+    supabase
+      .from('restaurant_uploads')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .order('created_at', { ascending: false })
+      .then((res) => (res?.error ? { data: [], error: null } : res))
+      .catch(() => ({ data: [], error: null })),
   ])
 
   const gstSettings = gstRes?.data || null
@@ -460,10 +478,67 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
   const verifications = verifsRes?.data || []
   const menuItems = menuRes?.data || []
   const qrCount = qrRes?.count || 0
+  const uploadRows = uploadsRes?.data || []
+
+  const VISIBILITY_BY_CATEGORY = {
+    Logo: 'public_media',
+    'Cover Banner': 'public_media',
+    'Menu Item': 'public_media',
+    'FSSAI Document': 'private_legal',
+    'Payment Proof': 'private_payment_proof',
+  }
 
   const uploadedAssets = []
+  const uploadHistory = []
   const seenAssetKeys = new Set()
-  const pushAsset = ({ category, label, url, uploadedAt, folder, status = 'Active' }) => {
+
+  const normalizeSafeUrl = (rawUrl) => {
+    if (!rawUrl || typeof rawUrl !== 'string') return { url: '', isValidUrl: false }
+    const trimmed = rawUrl.trim()
+    if (trimmed.startsWith('data:image/')) return { url: trimmed, isValidUrl: true }
+    try {
+      const parsed = new URL(trimmed)
+      if (['https:', 'http:'].includes(parsed.protocol)) return { url: trimmed, isValidUrl: true }
+    } catch {
+      // invalid URL
+    }
+    return { url: '', isValidUrl: false }
+  }
+
+  // 1. Authoritative upload metadata rows from restaurant_uploads
+  uploadRows.forEach((row) => {
+    const safe = normalizeSafeUrl(row.file_url)
+    const dedupeKey = `${row.category}:${String(row.file_url || '').trim()}`
+    const visibility = row.visibility || VISIBILITY_BY_CATEGORY[row.category] || 'public_media'
+    const entry = {
+      id: row.id || `${row.category}-${uploadHistory.length + 1}`,
+      restaurantId: restaurant.id,
+      ownerId: row.uploaded_by || restaurant.owner_id || null,
+      category: row.category,
+      visibility,
+      label: row.original_filename || row.category,
+      originalFilename: row.original_filename || 'upload',
+      mimeType: row.mime_type || inferMimeFromUrl(row.file_url),
+      fileSize: Number(row.file_size || 0),
+      fileType: 'Image',
+      storageProvider: row.storage_provider || 'cloudinary',
+      storagePath: row.storage_path || row.public_id || 'N/A',
+      publicId: row.public_id || '',
+      url: safe.url,
+      isValidUrl: safe.isValidUrl,
+      uploadedAt: row.created_at || null,
+      replacedAt: row.replaced_at || null,
+      verificationStatus: row.status || 'active',
+      relatedEntityId: row.related_entity_id || '',
+    }
+    uploadHistory.push(entry)
+    if (row.status === 'active' || !row.status) {
+      seenAssetKeys.add(dedupeKey)
+      uploadedAssets.push(entry)
+    }
+  })
+
+  const pushAsset = ({ category, label, url, uploadedAt, folder, status = 'Active', relatedEntityId = '' }) => {
     if (!url || typeof url !== 'string' || !url.trim()) return
     const trimmedUrl = url.trim()
     const dedupeKey = `${category}:${trimmedUrl}`
@@ -471,21 +546,29 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
     seenAssetKeys.add(dedupeKey)
 
     const { filename, storagePath, isValidUrl } = extractStorageInfo(trimmedUrl, folder)
-    uploadedAssets.push({
+    const entry = {
       id: `${category}-${uploadedAssets.length + 1}`,
       restaurantId: restaurant.id,
       ownerId: restaurant.owner_id || null,
       category,
+      visibility: VISIBILITY_BY_CATEGORY[category] || 'public_media',
       label,
       originalFilename: filename,
       mimeType: inferMimeFromUrl(trimmedUrl),
+      fileSize: 0,
       fileType: 'Image',
+      storageProvider: 'cloudinary',
       storagePath,
+      publicId: '',
       url: isValidUrl ? trimmedUrl : '',
       isValidUrl,
       uploadedAt: uploadedAt || restaurant.created_at || null,
+      replacedAt: null,
       verificationStatus: status,
-    })
+      relatedEntityId,
+    }
+    uploadedAssets.push(entry)
+    uploadHistory.push(entry)
   }
 
   pushAsset({
@@ -506,6 +589,17 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
     status: restaurant.status || 'Active',
   })
 
+  if (restaurant.fssai_doc_url) {
+    pushAsset({
+      category: 'FSSAI Document',
+      label: `${restaurant.business_name || 'Restaurant'} FSSAI Certificate`,
+      url: restaurant.fssai_doc_url,
+      uploadedAt: restaurant.updated_at || restaurant.created_at,
+      folder: 'servora_fssai_docs',
+      status: restaurant.status || 'Active',
+    })
+  }
+
   menuItems.forEach((item) => {
     const imgUrl = item.photo_url || item.image_url
     if (imgUrl) {
@@ -516,6 +610,21 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
         uploadedAt: item.created_at,
         folder: 'servora_menu',
         status: 'Active',
+        relatedEntityId: item.id,
+      })
+    }
+  })
+
+  verifications.forEach((v) => {
+    if (v.payment_proof_url) {
+      pushAsset({
+        category: 'Payment Proof',
+        label: `UTR #${v.utr_number || 'N/A'} Proof`,
+        url: v.payment_proof_url,
+        uploadedAt: v.created_at,
+        folder: 'servora_payment_proofs',
+        status: v.status || 'PENDING_APPROVAL',
+        relatedEntityId: v.utr_number || v.id,
       })
     }
   })
@@ -530,6 +639,7 @@ export const getAdminRestaurantDetails = async (restaurantId) => {
     menuItemsCount: menuItems.length,
     qrCount,
     uploadedAssets,
+    uploadHistory,
     onboarding,
   }
 }

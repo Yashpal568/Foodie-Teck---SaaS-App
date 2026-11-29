@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { ensureValidRestaurantUUID, getRestaurantProfile } from './restaurant.service'
-import { uploadToCloudinary, isBase64Image } from './cloudinary.service'
+import { uploadToCloudinary, uploadToCloudinaryWithMeta, isBase64Image } from './cloudinary.service'
+import { recordRestaurantUpload } from './uploadMetadata.service'
 import { assertMerchantOperational } from '../lib/merchantAuth'
 
 const PUBLIC_MENU_CACHE_TTL_MS = 10000
@@ -18,7 +19,7 @@ export const clearPublicMenuCache = (restaurantId = null) => {
   publicMenuBootstrapInflight.delete(key)
 }
 
-async function uploadPhotoIfBase64(photoVal, _itemId, restaurantId) {
+async function uploadPhotoIfBase64(photoVal, itemId, restaurantId) {
   if (!photoVal) return ''
   if (typeof photoVal === 'string' && !isBase64Image(photoVal)) {
     return photoVal
@@ -28,10 +29,24 @@ async function uploadPhotoIfBase64(photoVal, _itemId, restaurantId) {
     ? 'demo-merchant'
     : await ensureValidRestaurantUUID(restaurantId)
 
-  const cdnUrl = await uploadToCloudinary(photoVal, 'menu', uuid)
+  const meta = await uploadToCloudinaryWithMeta(photoVal, 'menu', uuid)
+  const cdnUrl = meta?.secureUrl || ''
   if (!cdnUrl || isBase64Image(cdnUrl)) {
     throw new Error('Failed to upload image to Cloudinary CDN.')
   }
+  await recordRestaurantUpload({
+    restaurantId: uuid,
+    category: 'Menu Item',
+    fileUrl: cdnUrl,
+    storagePath: meta.storagePath,
+    publicId: meta.publicId,
+    originalFilename: meta.originalFilename,
+    mimeType: meta.mimeType,
+    fileSize: meta.fileSize,
+    storageProvider: meta.storageProvider,
+    relatedEntityId: itemId || '',
+    replaceExistingActive: false,
+  })
   return cdnUrl
 }
 

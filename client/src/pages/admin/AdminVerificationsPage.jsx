@@ -946,6 +946,27 @@ export default function AdminVerificationsPage() {
                   </p>
                 </div>
 
+                {inspectingItem.paymentProofUrl && (
+                  <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase font-bold text-slate-500">Attached Payment Screenshot</span>
+                      <a
+                        href={inspectingItem.paymentProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-semibold text-indigo-600 hover:underline"
+                      >
+                        Open Full Image
+                      </a>
+                    </div>
+                    <img
+                      src={inspectingItem.paymentProofUrl}
+                      alt={`Payment proof for UTR ${inspectingItem.utr}`}
+                      className="w-full max-h-44 object-contain rounded-lg border border-slate-200 bg-white"
+                    />
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {

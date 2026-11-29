@@ -27,6 +27,7 @@ export default function ProfileSettings({
   setProfileData, 
   coverRef, 
   profileRef, 
+  fssaiDocRef,
   handleImageUpload, 
   handleSignOut 
 }) {
@@ -46,6 +47,13 @@ export default function ProfileSettings({
         className="hidden" 
         accept="image/*" 
         onChange={(e) => handleImageUpload(e, 'avatar')} 
+      />
+      <input
+        type="file"
+        ref={fssaiDocRef}
+        className="hidden"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        onChange={(e) => handleImageUpload(e, 'fssaiDoc')}
       />
 
       {/* 🌟 1. RESTAURANT BRAND & COVER SHOWCASE CARD 🌟 */}
@@ -224,9 +232,118 @@ export default function ProfileSettings({
                 <Input 
                   value={profileData.address} 
                   onChange={(e) => setProfileData({...profileData, address: e.target.value})}
-                  placeholder="e.g. Shop 12, Main Market, Rudrapur, Uttarakhand"
+                  placeholder="e.g. Shop 12, Main Market, Sector 4"
                   className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all" 
                 />
+              </div>
+
+              {/* Owner Full Name */}
+              <div className="space-y-2">
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
+                  Owner Full Name
+                </Label>
+                <Input
+                  value={profileData.owner_name || ''}
+                  onChange={(e) => setProfileData({ ...profileData, owner_name: e.target.value })}
+                  placeholder="e.g. Rajesh Sharma"
+                  className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
+                />
+              </div>
+
+              {/* Restaurant Type */}
+              <div className="space-y-2">
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-indigo-500" />
+                  Restaurant Category
+                </Label>
+                <select
+                  value={profileData.restaurant_type || 'Fine Dining'}
+                  onChange={(e) => setProfileData({ ...profileData, restaurant_type: e.target.value })}
+                  className="w-full h-12 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 px-3 font-bold text-sm text-slate-900 shadow-xs transition-all outline-none"
+                >
+                  <option value="Fine Dining">Fine Dining</option>
+                  <option value="Quick Service">Quick Service</option>
+                  <option value="Bar & Lounge">Bar &amp; Lounge</option>
+                  <option value="Cafe">Cafe</option>
+                </select>
+              </div>
+
+              {/* City, State, PIN Code */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:col-span-2">
+                <div className="space-y-2">
+                  <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">City</Label>
+                  <Input
+                    value={profileData.city || ''}
+                    onChange={(e) => setProfileData({ ...profileData, city: e.target.value })}
+                    placeholder="e.g. Bengaluru"
+                    className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">State</Label>
+                  <Input
+                    value={profileData.state || ''}
+                    onChange={(e) => setProfileData({ ...profileData, state: e.target.value })}
+                    placeholder="e.g. Karnataka"
+                    className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">PIN Code</Label>
+                  <Input
+                    value={profileData.pin_code || ''}
+                    onChange={(e) => setProfileData({ ...profileData, pin_code: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) })}
+                    placeholder="e.g. 560001"
+                    maxLength={6}
+                    className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* Optional FSSAI Registration & Certificate */}
+              <div className="space-y-2">
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  FSSAI Registration No. (Optional)
+                </Label>
+                <Input
+                  value={profileData.fssai_number || ''}
+                  onChange={(e) => setProfileData({ ...profileData, fssai_number: e.target.value.toUpperCase() })}
+                  placeholder="14-digit FSSAI License No."
+                  maxLength={20}
+                  className="h-12 rounded-xl border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 focus:bg-white focus:border-indigo-500 font-bold text-slate-900 shadow-xs transition-all"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-[11px] font-black text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-500" />
+                  FSSAI Certificate Image (Optional)
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => fssaiDocRef?.current?.click()}
+                    className="h-12 flex-1 rounded-xl border-slate-200 font-bold text-xs"
+                  >
+                    {profileData.fssai_doc_url ? 'Replace FSSAI Certificate' : 'Upload FSSAI Certificate'}
+                  </Button>
+                  {profileData.fssai_doc_url ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setProfileData({ ...profileData, fssai_doc_url: '', fssaiDocMeta: null })}
+                      className="h-12 px-3 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold"
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </div>
+                {profileData.fssai_doc_url ? (
+                  <p className="text-[11px] text-emerald-600 font-semibold">FSSAI certificate attached (click Save to persist)</p>
+                ) : null}
               </div>
             </div>
           </div>

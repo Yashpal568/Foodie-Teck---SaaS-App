@@ -75,6 +75,7 @@ import {
 export default function Settings({ activeItem, setActiveItem, navigate, restaurantId, plan, onUpgradeClick }) {
   const profileRef = useRef(null)
   const coverRef = useRef(null)
+  const fssaiDocRef = useRef(null)
 
   const [isSaving, setIsSaving] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -84,9 +85,16 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
 
   const [profileData, setProfileData] = useState({
     name: '',
+    owner_name: '',
+    restaurant_type: 'Fine Dining',
     email: '',
     phone: '',
     address: '',
+    city: '',
+    state: '',
+    pin_code: '',
+    fssai_number: '',
+    fssai_doc_url: '',
     description: '',
     avatar: '',
     cover: ''
@@ -208,9 +216,16 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
       if (restaurant) {
         setProfileData({
           name: restaurant.business_name || '',
+          owner_name: restaurant.owner_name || '',
+          restaurant_type: restaurant.restaurant_type || 'Fine Dining',
           email: restaurant.email || '',
           phone: restaurant.phone || '',
           address: restaurant.address || '',
+          city: restaurant.city || '',
+          state: restaurant.state || '',
+          pin_code: restaurant.pin_code || '',
+          fssai_number: restaurant.fssai_number || '',
+          fssai_doc_url: restaurant.fssai_doc_url || '',
           description: restaurant.description || '',
           avatar: restaurant.logo_url || '',
           cover: restaurant.cover_url || ''
@@ -345,12 +360,19 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
           ctx.drawImage(img, 0, 0, width, height)
           
           const compressedData = canvas.toDataURL('image/jpeg', 0.6)
+          const metaKey = type === 'avatar' ? 'logoMeta' : type === 'cover' ? 'coverMeta' : 'fssaiDocMeta'
 
           setProfileData(prev => ({
             ...prev,
-            [type]: compressedData
+            [type === 'fssaiDoc' ? 'fssai_doc_url' : type]: compressedData,
+            [metaKey]: {
+              originalFilename: file.name,
+              mimeType: file.type || 'image/jpeg',
+              fileSize: file.size || 0
+            }
           }))
-          showToast(`${type === 'avatar' ? 'Logo' : 'Cover'} updated in preview. Click Save to deploy.`, 'success')
+          const label = type === 'avatar' ? 'Logo' : type === 'cover' ? 'Cover' : 'FSSAI Document'
+          showToast(`${label} updated in preview. Click Save to deploy.`, 'success')
         }
       }
       reader.readAsDataURL(file)
@@ -388,19 +410,30 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
 
         const updatedProfile = await updateRestaurantProfile(targetRid, {
           name: profileData.name,
+          owner_name: profileData.owner_name,
+          restaurant_type: profileData.restaurant_type,
           phone: profileData.phone,
           address: profileData.address,
+          city: profileData.city,
+          state: profileData.state,
+          pin_code: profileData.pin_code,
+          fssai_number: profileData.fssai_number,
+          fssai_doc_url: profileData.fssai_doc_url,
           description: profileData.description,
           gstin: gstData.gstin,
           avatar: profileData.avatar,
-          cover: profileData.cover
+          cover: profileData.cover,
+          logoMeta: profileData.logoMeta,
+          coverMeta: profileData.coverMeta,
+          fssaiDocMeta: profileData.fssaiDocMeta
         })
 
         if (updatedProfile) {
           setProfileData(prev => ({
             ...prev,
             avatar: updatedProfile.logo_url || prev.avatar,
-            cover: updatedProfile.cover_url || prev.cover
+            cover: updatedProfile.cover_url || prev.cover,
+            fssai_doc_url: updatedProfile.fssai_doc_url ?? prev.fssai_doc_url
           }))
         }
 
@@ -722,6 +755,7 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
               setProfileData={setProfileData} 
               coverRef={coverRef} 
               profileRef={profileRef} 
+              fssaiDocRef={fssaiDocRef}
               handleImageUpload={handleImageUpload} 
               handleSignOut={handleSignOut} 
             />

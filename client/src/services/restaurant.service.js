@@ -1,5 +1,6 @@
 import { supabase, getCachedSession } from '../lib/supabase'
-import { uploadToCloudinary, isBase64Image } from './cloudinary.service'
+import { uploadToCloudinaryWithMeta, isBase64Image } from './cloudinary.service'
+import { recordRestaurantUpload, markRestaurantUploadDeleted } from './uploadMetadata.service'
 import { assertMerchantOperational } from '../lib/merchantAuth'
 
 const PUBLIC_PROFILE_CACHE_TTL_MS = 15000
@@ -71,28 +72,87 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
 
   let rawLogo = profileData.logo_url || profileData.avatar || ''
   let rawCover = profileData.cover_url || profileData.cover || ''
+  let rawFssaiDoc = profileData.fssai_doc_url ?? profileData.fssaiDocUrl
   const name = profileData.business_name || profileData.name || ''
 
   // 1. Upload Base64 / File to Cloudinary CDN to prevent DB egress bloat
   let logo = rawLogo
   let cover = rawCover
+  let fssaiDocUrl = rawFssaiDoc
 
-  if (rawLogo && (isBase64Image(rawLogo) || rawLogo.length > 500)) {
+  if (rawLogo && (isBase64Image(rawLogo) || rawLogo instanceof File || rawLogo instanceof Blob || rawLogo.length > 500)) {
     try {
-      const cdnUrl = await uploadToCloudinary(rawLogo, 'servora_logos', uuid)
-      if (cdnUrl) logo = cdnUrl
+      const meta = await uploadToCloudinaryWithMeta(rawLogo, 'servora_logos', uuid, profileData.logoMeta || {})
+      if (meta?.secureUrl) {
+        logo = meta.secureUrl
+        await recordRestaurantUpload({
+          restaurantId: uuid,
+          category: 'Logo',
+          fileUrl: meta.secureUrl,
+          storagePath: meta.storagePath,
+          publicId: meta.publicId,
+          originalFilename: meta.originalFilename,
+          mimeType: meta.mimeType,
+          fileSize: meta.fileSize,
+          storageProvider: meta.storageProvider,
+          replaceExistingActive: true,
+        })
+      }
     } catch (e) {
       console.warn('Cloudinary logo upload notice:', e)
     }
+  } else if (profileData.logo_url === '' || profileData.avatar === '') {
+    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'Logo' })
   }
 
-  if (rawCover && (isBase64Image(rawCover) || rawCover.length > 500)) {
+  if (rawCover && (isBase64Image(rawCover) || rawCover instanceof File || rawCover instanceof Blob || rawCover.length > 500)) {
     try {
-      const cdnUrl = await uploadToCloudinary(rawCover, 'servora_covers', uuid)
-      if (cdnUrl) cover = cdnUrl
+      const meta = await uploadToCloudinaryWithMeta(rawCover, 'servora_covers', uuid, profileData.coverMeta || {})
+      if (meta?.secureUrl) {
+        cover = meta.secureUrl
+        await recordRestaurantUpload({
+          restaurantId: uuid,
+          category: 'Cover Banner',
+          fileUrl: meta.secureUrl,
+          storagePath: meta.storagePath,
+          publicId: meta.publicId,
+          originalFilename: meta.originalFilename,
+          mimeType: meta.mimeType,
+          fileSize: meta.fileSize,
+          storageProvider: meta.storageProvider,
+          replaceExistingActive: true,
+        })
+      }
     } catch (e) {
       console.warn('Cloudinary cover upload notice:', e)
     }
+  } else if (profileData.cover_url === '' || profileData.cover === '') {
+    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'Cover Banner' })
+  }
+
+  if (rawFssaiDoc && (isBase64Image(rawFssaiDoc) || rawFssaiDoc instanceof File || rawFssaiDoc instanceof Blob || String(rawFssaiDoc).length > 500)) {
+    try {
+      const meta = await uploadToCloudinaryWithMeta(rawFssaiDoc, 'servora_fssai_docs', uuid, profileData.fssaiDocMeta || {})
+      if (meta?.secureUrl) {
+        fssaiDocUrl = meta.secureUrl
+        await recordRestaurantUpload({
+          restaurantId: uuid,
+          category: 'FSSAI Document',
+          fileUrl: meta.secureUrl,
+          storagePath: meta.storagePath,
+          publicId: meta.publicId,
+          originalFilename: meta.originalFilename,
+          mimeType: meta.mimeType,
+          fileSize: meta.fileSize,
+          storageProvider: meta.storageProvider,
+          replaceExistingActive: true,
+        })
+      }
+    } catch (e) {
+      console.warn('Cloudinary FSSAI document upload notice:', e)
+    }
+  } else if (rawFssaiDoc === '') {
+    await markRestaurantUploadDeleted({ restaurantId: uuid, category: 'FSSAI Document' })
   }
 
   // 2. Instant tenant-scoped local persistence & cache (never global unscoped keys)
@@ -156,11 +216,22 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
     }
   }
 
+  const cleanFssai = profileData.fssai_number !== undefined
+    ? String(profileData.fssai_number || '').trim().toUpperCase()
+    : undefined
+
   const updatePayload = {
     business_name: name || undefined,
     address: profileData.address,
     phone: profileData.phone,
     description: profileData.description,
+    ...(profileData.owner_name !== undefined ? { owner_name: String(profileData.owner_name || '').trim() } : {}),
+    ...(profileData.restaurant_type !== undefined ? { restaurant_type: String(profileData.restaurant_type || '').trim() } : {}),
+    ...(profileData.city !== undefined ? { city: String(profileData.city || '').trim() } : {}),
+    ...(profileData.state !== undefined ? { state: String(profileData.state || '').trim() } : {}),
+    ...(profileData.pin_code !== undefined ? { pin_code: String(profileData.pin_code || '').trim() } : {}),
+    ...(cleanFssai !== undefined ? { fssai_number: cleanFssai } : {}),
+    ...(fssaiDocUrl !== undefined && !isBase64Image(fssaiDocUrl) ? { fssai_doc_url: fssaiDocUrl } : {}),
     ...(cleanGstin !== undefined ? { gstin: cleanGstin } : {}),
     updated_at: new Date().toISOString(),
   }
@@ -179,9 +250,17 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
     .select('*')
     .maybeSingle()
 
-  // Graceful compatibility if DB migration adding `gstin` column hasn't run yet
-  if (error && cleanGstin !== undefined && String(error.message || '').toLowerCase().includes('gstin')) {
-    const { gstin: _omitted, ...fallbackPayload } = updatePayload
+  // Graceful compatibility if additive columns haven't been migrated yet
+  if (error && /column .* does not exist|gstin|owner_name|fssai|pin_code/i.test(String(error.message || ''))) {
+    const fallbackPayload = {
+      business_name: updatePayload.business_name,
+      address: updatePayload.address,
+      phone: updatePayload.phone,
+      description: updatePayload.description,
+      updated_at: updatePayload.updated_at,
+      ...(updatePayload.logo_url ? { logo_url: updatePayload.logo_url } : {}),
+      ...(updatePayload.cover_url ? { cover_url: updatePayload.cover_url } : {}),
+    }
     const retry = await supabase
       .from('restaurants')
       .update(fallbackPayload)

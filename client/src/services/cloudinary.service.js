@@ -52,17 +52,33 @@ export function validateImageAsset(fileOrBlob) {
   }
 }
 
-export const uploadToCloudinary = async (fileOrBase64, folder = 'servora_uploads', tenantId = null) => {
-  if (!fileOrBase64) return ''
+export const uploadToCloudinaryWithMeta = async (fileOrBase64, folder = 'servora_uploads', tenantId = null, options = {}) => {
+  if (!fileOrBase64) return null
 
   if (typeof fileOrBase64 === 'string' && isRemoteUrl(fileOrBase64)) {
-    return fileOrBase64
+    return {
+      secureUrl: fileOrBase64,
+      publicId: '',
+      storagePath: sanitizeFolderPath(folder, tenantId),
+      originalFilename: options.originalFilename || '',
+      mimeType: options.mimeType || '',
+      fileSize: Number(options.fileSize || 0),
+      storageProvider: 'cloudinary',
+      uploadedBy: null,
+    }
   }
 
   let filePayload = null
+  let originalFilename = options.originalFilename || ''
+  let mimeType = options.mimeType || ''
+  let fileSize = Number(options.fileSize || 0)
+
   if (fileOrBase64 instanceof File || fileOrBase64 instanceof Blob) {
     validateImageAsset(fileOrBase64)
     filePayload = fileOrBase64
+    originalFilename = originalFilename || fileOrBase64.name || 'upload'
+    mimeType = mimeType || fileOrBase64.type || ''
+    fileSize = fileSize || Number(fileOrBase64.size || 0)
   } else if (typeof fileOrBase64 === 'string' && isBase64Image(fileOrBase64)) {
     const mimeMatch = fileOrBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/)
     const mime = mimeMatch ? mimeMatch[1].toLowerCase() : ''
@@ -73,23 +89,30 @@ export const uploadToCloudinary = async (fileOrBase64, folder = 'servora_uploads
     const blob = await res.blob()
     validateImageAsset(blob)
     filePayload = blob
+    mimeType = mimeType || mime
+    fileSize = fileSize || Number(blob.size || 0)
+    const ext = mime.split('/')[1] || 'jpg'
+    originalFilename = originalFilename || `${folder || 'asset'}.${ext}`
   } else {
     throw new Error('Invalid asset format provided for upload.')
   }
 
   // Enforce authenticated upload when outside isolated demo mode
+  let uploadedBy = null
   const isDemoTenant = tenantId === 'demo-merchant' || tenantId === 'demo'
   if (!isDemoTenant) {
     const { data: { user }, error: authErr } = await supabase.auth.getUser()
     if (authErr || !user) {
       throw new Error('Authentication required before uploading restaurant media assets.')
     }
+    uploadedBy = user.id
   }
 
+  const sanitizedFolder = sanitizeFolderPath(folder, tenantId)
   const formData = new FormData()
   formData.append('file', filePayload)
   formData.append('upload_preset', UPLOAD_PRESET)
-  formData.append('folder', sanitizeFolderPath(folder, tenantId))
+  formData.append('folder', sanitizedFolder)
 
   const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`
   const uploadRes = await fetch(endpoint, {
@@ -104,8 +127,22 @@ export const uploadToCloudinary = async (fileOrBase64, folder = 'servora_uploads
 
   const data = await uploadRes.json()
   if (data && data.secure_url) {
-    return data.secure_url
+    return {
+      secureUrl: data.secure_url,
+      publicId: data.public_id || '',
+      storagePath: data.public_id || sanitizedFolder,
+      originalFilename: originalFilename || data.original_filename || 'upload',
+      mimeType: mimeType || (data.format ? `image/${data.format}` : ''),
+      fileSize: Number(data.bytes || fileSize || 0),
+      storageProvider: 'cloudinary',
+      uploadedBy,
+    }
   }
 
   throw new Error('No secure_url returned by Cloudinary')
+}
+
+export const uploadToCloudinary = async (fileOrBase64, folder = 'servora_uploads', tenantId = null) => {
+  const meta = await uploadToCloudinaryWithMeta(fileOrBase64, folder, tenantId)
+  return meta?.secureUrl || ''
 }

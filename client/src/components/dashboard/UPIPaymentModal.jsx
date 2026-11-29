@@ -1,19 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import QRCode from 'qrcode'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { 
-  QrCode, 
   Copy, 
   Check, 
-  ShieldCheck, 
   Clock, 
-  Sparkles, 
-  IndianRupee, 
+  Upload,
   X,
-  AlertCircle,
-  CheckCircle2,
-  HelpCircle,
-  Lock
+  Image as ImageIcon
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -22,6 +16,8 @@ import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 import { triggerPushNotification } from '@/lib/pushNotifications'
 import { recordPendingPayment } from '@/lib/adminDataService'
+import { uploadToCloudinaryWithMeta, validateImageAsset } from '@/services/cloudinary.service'
+import { recordRestaurantUpload } from '@/services/uploadMetadata.service'
 
 export default function UPIPaymentModal({ 
   open, 
@@ -38,6 +34,9 @@ export default function UPIPaymentModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [generatedQR, setGeneratedQR] = useState('')
+  const [proofFile, setProofFile] = useState(null)
+  const [proofPreview, setProofPreview] = useState('')
+  const proofInputRef = useRef(null)
 
   const upiId = import.meta.env.VITE_PLATFORM_UPI_ID || 'yash38687-1@oksbi'
   const payeeName = 'Servora Platform'
@@ -61,6 +60,28 @@ export default function UPIPaymentModal({
     setCopiedUpi(true)
     toast.success('UPI ID Copied', { description: upiId })
     setTimeout(() => setCopiedUpi(false), 2000)
+  }
+
+  const handleProofSelect = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    try {
+      validateImageAsset(file)
+      setProofFile(file)
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        if (typeof reader.result === 'string') setProofPreview(reader.result)
+      }
+      reader.readAsDataURL(file)
+    } catch (err) {
+      toast.error('Invalid Payment Proof', { description: err.message })
+    }
+  }
+
+  const clearProofFile = () => {
+    setProofFile(null)
+    setProofPreview('')
+    if (proofInputRef.current) proofInputRef.current.value = ''
   }
 
   const handleSubmitPayment = async (e) => {
@@ -112,7 +133,33 @@ export default function UPIPaymentModal({
           if (subInsertErr) throw subInsertErr
        }
 
-       // 2. Real-Time Admin Queue Sync
+       // 2. Upload optional payment proof screenshot (never auto-approves payment)
+       let paymentProofUrl = ''
+       if (proofFile) {
+          const uploadMeta = await uploadToCloudinaryWithMeta(proofFile, 'servora_payment_proofs', restaurantId, {
+             originalFilename: proofFile.name,
+             mimeType: proofFile.type,
+             fileSize: proofFile.size
+          })
+          if (uploadMeta?.secureUrl) {
+             paymentProofUrl = uploadMeta.secureUrl
+             await recordRestaurantUpload({
+                restaurantId,
+                category: 'Payment Proof',
+                fileUrl: uploadMeta.secureUrl,
+                storagePath: uploadMeta.storagePath,
+                publicId: uploadMeta.publicId,
+                originalFilename: uploadMeta.originalFilename,
+                mimeType: uploadMeta.mimeType,
+                fileSize: uploadMeta.fileSize,
+                storageProvider: uploadMeta.storageProvider,
+                relatedEntityId: cleanedUTR,
+                replaceExistingActive: false
+             })
+          }
+       }
+
+       // 3. Real-Time Admin Queue Sync
        const effectiveEmail = (merchantEmail && merchantEmail.includes('@'))
           ? merchantEmail
           : user.email
@@ -123,7 +170,8 @@ export default function UPIPaymentModal({
           merchantEmail: effectiveEmail,
           planName,
           amount,
-          utrNumber: cleanedUTR
+          utrNumber: cleanedUTR,
+          paymentProofUrl
        })
 
        await supabase.from('audit_logs').insert({
@@ -266,6 +314,55 @@ export default function UPIPaymentModal({
                  <p className="text-[10px] font-bold text-slate-400 italic ml-1">
                     Enter the 12-digit UTR/Reference number shown in your Google Pay, PhonePe, Paytm, or UPI app receipt.
                  </p>
+              </div>
+
+              {/* Optional Payment Screenshot Upload */}
+              <div className="space-y-2">
+                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 ml-1 flex items-center justify-between">
+                    <span>Payment Screenshot (Optional)</span>
+                    <span className="text-slate-400 font-bold">JPG / PNG / WEBP</span>
+                 </label>
+                 <input
+                   ref={proofInputRef}
+                   type="file"
+                   accept="image/jpeg,image/png,image/webp,image/avif"
+                   className="hidden"
+                   onChange={handleProofSelect}
+                 />
+                 {proofFile ? (
+                   <div className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-emerald-200 bg-emerald-50/60">
+                     <div className="flex items-center gap-3 min-w-0">
+                       {proofPreview ? (
+                         <img src={proofPreview} alt="Payment proof preview" className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0" />
+                       ) : (
+                         <ImageIcon className="w-5 h-5 text-emerald-600 shrink-0" />
+                       )}
+                       <div className="min-w-0">
+                         <p className="text-xs font-bold text-slate-900 truncate">{proofFile.name}</p>
+                         <p className="text-[10px] text-emerald-700 font-semibold">
+                           {Math.max(1, Math.round(proofFile.size / 1024))} KB &bull; Attached for Admin Review
+                         </p>
+                       </div>
+                     </div>
+                     <button
+                       type="button"
+                       onClick={clearProofFile}
+                       className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                       title="Remove screenshot"
+                     >
+                       <X className="w-4 h-4" />
+                     </button>
+                   </div>
+                 ) : (
+                   <button
+                     type="button"
+                     onClick={() => proofInputRef.current?.click()}
+                     className="w-full h-11 rounded-2xl border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                   >
+                     <Upload className="w-4 h-4 text-indigo-500" />
+                     <span>Attach UPI Payment Screenshot (Optional)</span>
+                   </button>
+                 )}
               </div>
 
               <DialogFooter className="gap-3 sm:gap-0">

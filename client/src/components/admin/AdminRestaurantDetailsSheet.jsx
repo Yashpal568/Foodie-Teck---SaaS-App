@@ -33,7 +33,21 @@ import { Separator } from '@/components/ui/separator'
 import { getAdminRestaurantDetails } from '@/lib/adminDataService'
 import { toast } from 'sonner'
 
-const ASSET_FILTERS = ['All', 'Logo', 'Cover Banner', 'Menu Item']
+const ASSET_FILTERS = ['All', 'Logo', 'Cover Banner', 'Menu Item', 'FSSAI Document', 'Payment Proof']
+
+const VISIBILITY_LABELS = {
+  public_media: { label: 'Public Media', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  private_legal: { label: 'Private Legal', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  private_payment_proof: { label: 'Private Payment Proof', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+}
+
+const formatFileSize = (bytes) => {
+  const n = Number(bytes || 0)
+  if (!n) return ''
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`
+}
 
 const formatTimestamp = (val) => {
   if (!val) return 'Not recorded'
@@ -107,6 +121,8 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
   const verifs = details?.verifications || []
   const onboarding = details?.onboarding
   const assets = details?.uploadedAssets || []
+  const uploadHistory = details?.uploadHistory || []
+  const historicalReplacements = uploadHistory.filter((u) => u.verificationStatus === 'replaced' || u.verificationStatus === 'deleted')
   const filteredAssets =
     assetFilter === 'All' ? assets : assets.filter((a) => a.category === assetFilter)
 
@@ -158,6 +174,12 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                   </h3>
                   <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Owner Full Name</span>
+                      <span className="font-semibold text-slate-900 mt-0.5 block">
+                        {r.owner_name || <span className="text-amber-600">Not provided yet</span>}
+                      </span>
+                    </div>
+                    <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400 block">Registered Email</span>
                       <span className="font-semibold text-slate-900 flex items-center gap-1.5 mt-0.5 break-all">
                         <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -195,17 +217,24 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                   <div className="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 space-y-3 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Address</span>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Address &amp; Location</span>
                         <span className="font-semibold text-slate-900 flex items-start gap-1.5 mt-0.5">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                          <span>{r.address || <span className="text-amber-600">Address not configured</span>}</span>
+                          <span>
+                            {r.address || <span className="text-amber-600">Address not configured</span>}
+                            {(r.city || r.state || r.pin_code) && (
+                              <span className="block text-[11px] text-slate-500 mt-0.5">
+                                {[r.city, r.state, r.pin_code].filter(Boolean).join(', ')}
+                              </span>
+                            )}
+                          </span>
                         </span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">QRs / Menu Items</span>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Category / Capacity</span>
                         <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
-                          <QrCode className="w-3.5 h-3.5 text-indigo-600" />
-                          {details.qrCount} QRs • {details.menuItemsCount} Items
+                          <QrCode className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span>{r.restaurant_type || 'Fine Dining'} • {details.qrCount} QRs • {details.menuItemsCount} Items</span>
                         </span>
                       </div>
                     </div>
@@ -238,8 +267,13 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">FSSAI / City / PIN</span>
-                      <span className="text-slate-500 italic mt-0.5 block">Not collected in current form</span>
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">FSSAI Registration</span>
+                      <span className="font-mono font-bold text-slate-900 mt-0.5 block">
+                        {r.fssai_number || <span className="font-sans font-normal text-slate-500">Not provided (optional)</span>}
+                      </span>
+                      {r.fssai_doc_url ? (
+                        <span className="text-[10px] text-emerald-700 font-semibold block mt-0.5">Certificate Uploaded</span>
+                      ) : null}
                     </div>
                   </div>
                 </section>
@@ -334,15 +368,24 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                           </div>
 
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex items-center justify-between gap-1.5">
-                              <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[9px] font-bold px-1.5 py-0">
-                                {asset.category}
-                              </Badge>
-                              <span className="text-[9.5px] font-mono text-slate-400">{asset.mimeType}</span>
+                            <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                              <div className="flex items-center gap-1">
+                                <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[9px] font-bold px-1.5 py-0">
+                                  {asset.category}
+                                </Badge>
+                                {VISIBILITY_LABELS[asset.visibility] && (
+                                  <Badge className={`${VISIBILITY_LABELS[asset.visibility].cls} text-[9px] font-bold px-1.5 py-0`}>
+                                    {VISIBILITY_LABELS[asset.visibility].label}
+                                  </Badge>
+                                )}
+                              </div>
+                              <span className="text-[9.5px] font-mono text-slate-400">
+                                {asset.mimeType}{asset.fileSize ? ` • ${formatFileSize(asset.fileSize)}` : ''}
+                              </span>
                             </div>
                             <p className="text-xs font-bold text-slate-900 truncate">{asset.label}</p>
                             <p className="text-[10px] font-mono text-slate-400 truncate" title={asset.storagePath}>
-                              {asset.storagePath}
+                              {asset.storageProvider || 'cloudinary'}: {asset.storagePath}
                             </p>
                             <p className="text-[10px] text-slate-400">{formatTimestamp(asset.uploadedAt)}</p>
 
@@ -371,6 +414,24 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                               </Button>
                             </div>
                           </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {historicalReplacements.length > 0 && (
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        Replaced / Deleted Asset History ({historicalReplacements.length})
+                      </p>
+                      {historicalReplacements.map((hist) => (
+                        <div key={hist.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                          <span className="truncate">
+                            <span className="font-bold text-slate-800">{hist.category}</span> — {hist.originalFilename}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                            {hist.verificationStatus} • {formatTimestamp(hist.replacedAt || hist.uploadedAt)}
+                          </span>
                         </div>
                       ))}
                     </div>
@@ -412,6 +473,24 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                       ))}
                     </div>
                   )}
+
+                  {historicalReplacements.length > 0 && (
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        Replaced / Deleted Asset History ({historicalReplacements.length})
+                      </p>
+                      {historicalReplacements.map((hist) => (
+                        <div key={hist.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                          <span className="truncate">
+                            <span className="font-bold text-slate-800">{hist.category}</span> — {hist.originalFilename}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                            {hist.verificationStatus} • {formatTimestamp(hist.replacedAt || hist.uploadedAt)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
 
                 {/* 7. Verification History */}
@@ -439,6 +518,17 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                               {v.plan_name || 'Plan'} • Submitted {formatTimestamp(v.created_at)}
                               {v.rejection_reason ? ` • Reason: ${v.rejection_reason}` : ''}
                             </p>
+                            {v.payment_proof_url && (
+                              <a
+                                href={v.payment_proof_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 hover:underline mt-1"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                View Attached Payment Proof
+                              </a>
+                            )}
                           </div>
                           <Badge
                             className={
@@ -451,6 +541,24 @@ export default function AdminRestaurantDetailsSheet({ restaurantId, open, onOpen
                           >
                             {v.status}
                           </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {historicalReplacements.length > 0 && (
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                        Replaced / Deleted Asset History ({historicalReplacements.length})
+                      </p>
+                      {historicalReplacements.map((hist) => (
+                        <div key={hist.id} className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                          <span className="truncate">
+                            <span className="font-bold text-slate-800">{hist.category}</span> — {hist.originalFilename}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                            {hist.verificationStatus} • {formatTimestamp(hist.replacedAt || hist.uploadedAt)}
+                          </span>
                         </div>
                       ))}
                     </div>
