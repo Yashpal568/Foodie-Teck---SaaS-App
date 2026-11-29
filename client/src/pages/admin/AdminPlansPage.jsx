@@ -233,7 +233,7 @@ const defaultPlans = [
     "menuItemLimit": 9999,
     "color": "amber",
     "popular": true,
-    "desc": "One-time 90-day launch offer with the complete Premium feature set. After the offer period, continue on Premium at its regular price of ₹2,999/month.",
+    "desc": "Pay once for 90 days with the complete Premium feature set. After 90 days, choose Premium at its regular price of ₹2,999/month to continue.",
     "features": [
       "Unlimited Tables & QR Codes",
       "Unlimited Menu Items",
