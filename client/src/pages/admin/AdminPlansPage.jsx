@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Plus, Edit3, Trash2, Users, TrendingUp, Zap, Crown, 
   Rocket, Star, Shield, Check, ChevronRight, BarChart3,
