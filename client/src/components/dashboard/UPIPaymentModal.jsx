@@ -222,7 +222,7 @@ export default function UPIPaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent overlayClassName="z-[110]" className="w-[calc(100vw-1.5rem)] sm:max-w-[440px] max-h-[86vh] overflow-y-auto rounded-3xl p-5 sm:p-6 bg-white text-slate-950 border-slate-200/80 shadow-2xl font-sans z-[120]">
+      <DialogContent overlayClassName="z-[110]" className="w-[calc(100vw-1.5rem)] sm:max-w-[430px] max-h-[calc(100vh-110px)] overflow-y-auto !top-[calc(50%+24px)] rounded-3xl p-4 sm:p-5 gap-2.5 bg-white text-slate-950 border-slate-200/80 shadow-2xl font-sans z-[120]">
         
         <DialogHeader className="space-y-1 text-left">
            <div className="flex items-center justify-between gap-2">
@@ -264,25 +264,25 @@ export default function UPIPaymentModal({
               </Button>
            </motion.div>
         ) : (
-           <form onSubmit={handleSubmitPayment} className="space-y-3.5 pt-1">
+           <form onSubmit={handleSubmitPayment} className="space-y-2.5 pt-0.5">
               
               {/* QR Code & Payee Display Card */}
-              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 text-center space-y-2.5 shadow-2xs relative overflow-hidden">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 text-center space-y-2 shadow-2xs relative overflow-hidden">
                  <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
                  
                  {/* Dynamic & Scannable UPI QR Image */}
-                 <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm inline-block mx-auto relative group">
+                 <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm inline-block mx-auto relative group">
                     {generatedQR ? (
                        <img 
                          src={generatedQR} 
                          alt="Dynamic UPI Payment QR Code" 
-                         className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-xl"
+                         className="w-28 h-28 sm:w-32 sm:h-32 object-contain rounded-xl"
                        />
                     ) : (
                        <img 
                          src="/upi_qr.png" 
                          alt="UPI Payment QR Code" 
-                         className="w-32 h-32 sm:w-36 sm:h-36 object-contain rounded-xl"
+                         className="w-28 h-28 sm:w-32 sm:h-32 object-contain rounded-xl"
                          onError={(e) => {
                             const target = e.currentTarget;
                             if (target && target.src.endsWith('.png')) {
@@ -321,7 +321,7 @@ export default function UPIPaymentModal({
                    value={utrNumber}
                    onChange={(e) => setUtrNumber(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
                    placeholder="e.g. 202688991234 or UTR Ref No."
-                   className="w-full h-10 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 font-mono font-bold text-xs text-slate-900 outline-none transition-all placeholder:font-sans placeholder:font-medium placeholder:text-slate-400"
+                   className="w-full h-9 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 font-mono font-bold text-xs text-slate-900 outline-none transition-all placeholder:font-sans placeholder:font-medium placeholder:text-slate-400"
                  />
                  <p className="text-[10px] font-medium text-slate-400 leading-tight ml-0.5">
                     Enter the 12-digit UTR/Reference number from your Google Pay, PhonePe, Paytm, or UPI receipt.
@@ -369,7 +369,7 @@ export default function UPIPaymentModal({
                    <button
                      type="button"
                      onClick={() => proofInputRef.current?.click()}
-                     className="w-full h-10 rounded-xl border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                     className="w-full h-9 rounded-xl border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                    >
                      <Upload className="w-3.5 h-3.5 text-indigo-500" />
                      <span>Attach UPI Payment Screenshot (Optional)</span>
@@ -377,19 +377,19 @@ export default function UPIPaymentModal({
                  )}
               </div>
 
-              <DialogFooter className="gap-2 pt-1">
+              <DialogFooter className="gap-2 pt-0.5">
                  <Button 
                    type="button" 
                    variant="ghost" 
                    onClick={() => onOpenChange(false)}
-                   className="rounded-xl h-10 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-950 hover:bg-slate-100 cursor-pointer"
+                   className="rounded-xl h-9 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-950 hover:bg-slate-100 cursor-pointer"
                  >
                     Cancel
                  </Button>
                  <Button 
                    type="submit" 
                    disabled={isSubmitting || !utrNumber.trim()}
-                   className="rounded-xl h-10 px-5 font-bold text-xs uppercase tracking-wider bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer"
+                   className="rounded-xl h-9 px-5 font-bold text-xs uppercase tracking-wider bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer"
                  >
                     {isSubmitting ? 'Submitting...' : 'Submit Payment Request'}
                  </Button>
