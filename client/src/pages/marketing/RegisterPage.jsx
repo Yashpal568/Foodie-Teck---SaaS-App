@@ -281,73 +281,91 @@ export default function RegisterPage() {
       </div>
 
       {/* ─── Right Column: Form ──────────────────────────────────── */}
-      {/* ─── Initialization Overlay (shadcn/ui Studio Card) ──────── */}
+      {/* ─── Initialization Overlay (Executive Midnight Studio) ────── */}
       <AnimatePresence>
          {isInitializing && (
             <motion.div 
                initial={{ opacity: 0 }}
                animate={{ opacity: 1 }}
                exit={{ opacity: 0 }}
-               className="fixed inset-0 z-100 bg-[#F4F7FB]/95 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-6"
+               className="fixed inset-0 z-100 bg-[#070B19] flex flex-col items-center justify-center p-4 sm:p-6 overflow-hidden"
             >
-               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,75,255,0.12),transparent_55%)]" />
+               {/* Ambient Midnight Aura */}
+               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(59,75,255,0.28),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,196,94,0.14),transparent_50%)]" />
+               <div className="pointer-events-none absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.18) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
 
-               <Card className="relative w-full max-w-md rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-15px_rgba(9,13,31,0.14)] overflow-hidden">
-                  {/* Top animated progress bar */}
-                  <div className="h-1.5 w-full bg-slate-100 overflow-hidden">
-                     <motion.div
-                        initial={{ x: '-60%' }}
-                        animate={{ x: '110%' }}
-                        transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
-                        className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#3B4BFF] via-[#635BFF] to-emerald-400"
-                     />
-                  </div>
+               <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease: 'easeOut' }}
+                  className="relative w-full max-w-lg"
+               >
+                  <Card className="rounded-3xl border border-white/12 bg-[#0E1530]/90 backdrop-blur-2xl text-white shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] overflow-hidden">
+                     <CardContent className="p-7 sm:p-9 space-y-7">
+                        {/* Top Brand + Orbital Ring */}
+                        <div className="flex flex-col items-center text-center space-y-4">
+                           <div className="relative flex items-center justify-center">
+                              <div className="absolute -inset-4 rounded-full bg-[#3B4BFF]/25 blur-2xl animate-pulse" />
+                              <div className="w-20 h-20 rounded-full border border-indigo-400/25 border-t-[#F5C45E] animate-spin" />
+                              <div className="absolute w-14 h-14 rounded-2xl bg-gradient-to-br from-[#3B4BFF] to-[#635BFF] shadow-lg shadow-indigo-500/35 flex items-center justify-center">
+                                 <Logo showText={false} iconSize={30} />
+                              </div>
+                           </div>
 
-                  <CardContent className="p-6 sm:p-8 space-y-6 text-center">
-                     <div className="flex flex-col items-center gap-3">
-                        <div className="relative">
-                           <div className="absolute -inset-2 rounded-2xl bg-[#3B4BFF]/15 blur-lg animate-pulse" />
-                           <div className="relative w-16 h-16 rounded-2xl bg-[#090D1F] border border-slate-800 shadow-lg flex items-center justify-center">
-                              <Logo showText={false} iconSize={34} />
+                           <Badge className="bg-[#F5C45E]/15 text-[#F5C45E] border border-[#F5C45E]/35 font-black text-[10px] uppercase tracking-[0.2em] px-3.5 py-1 rounded-full inline-flex items-center gap-1.5">
+                              <Sparkles className="w-3 h-3" /> Launching Workspace
+                           </Badge>
+
+                           <div className="space-y-1.5">
+                              <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                                 {restaurantName ? `Preparing ${restaurantName}` : 'Setting Up Your Restaurant'}
+                              </h3>
+                              <p className="text-xs sm:text-sm font-medium text-slate-300/90 min-h-5">
+                                 {initStatus || 'Provisioning your digital menu, KDS & GST engine...'}
+                              </p>
                            </div>
                         </div>
 
-                        <Badge className="bg-indigo-50 text-[#3B4BFF] border border-indigo-200/80 font-bold text-[10px] uppercase tracking-widest px-3 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                           <Sparkles className="w-3 h-3" /> Cloud Provisioning
-                        </Badge>
-                     </div>
-
-                     <div className="space-y-1.5">
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-[#090D1F] tracking-tight">
-                           Setting Up Your Restaurant
-                        </h3>
-                        <p className="text-xs font-medium text-slate-500 min-h-4">
-                           {initStatus || 'Preparing your digital menu, KDS & GST billing...'}
-                        </p>
-                     </div>
-
-                     {/* 3-Step Live Provisioning Checklist */}
-                     <div className="rounded-2xl bg-[#F4F7FB] border border-slate-200/80 p-4 space-y-2.5 text-left">
-                        <div className="flex items-center gap-2.5 text-xs font-semibold text-[#090D1F]">
-                           <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
-                           <span>Authenticating merchant credentials</span>
+                        {/* 3-Card Bento Pipeline */}
+                        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                           <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/25 p-3 text-center space-y-1.5">
+                              <CheckCircle className="w-4 h-4 text-emerald-400 mx-auto" />
+                              <p className="text-[11px] font-bold text-white leading-tight">Auth</p>
+                              <p className="text-[10px] font-semibold text-emerald-300">Verified</p>
+                           </div>
+                           <div className="rounded-2xl bg-[#3B4BFF]/15 border border-indigo-400/35 p-3 text-center space-y-1.5 ring-1 ring-indigo-400/20">
+                              <Loader2 className="w-4 h-4 text-[#F5C45E] animate-spin mx-auto" />
+                              <p className="text-[11px] font-bold text-white leading-tight">Cloud DB</p>
+                              <p className="text-[10px] font-semibold text-indigo-200">Provisioning</p>
+                           </div>
+                           <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 text-center space-y-1.5">
+                              <ChefHat className="w-4 h-4 text-slate-400 mx-auto" />
+                              <p className="text-[11px] font-bold text-slate-300 leading-tight">QR &amp; KDS</p>
+                              <p className="text-[10px] font-medium text-slate-400">Queued</p>
+                           </div>
                         </div>
-                        <div className="flex items-center gap-2.5 text-xs font-semibold text-[#090D1F]">
-                           <Loader2 className="w-4 h-4 text-[#3B4BFF] animate-spin shrink-0" />
-                           <span>Provisioning isolated restaurant workspace</span>
-                        </div>
-                        <div className="flex items-center gap-2.5 text-xs font-medium text-slate-400">
-                           <div className="w-4 h-4 rounded-full border-2 border-slate-300 shrink-0" />
-                           <span>Activating live QR menu &amp; KDS telemetry</span>
-                        </div>
-                     </div>
 
-                     <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>256-bit Encrypted Tenant Isolation</span>
-                     </div>
-                  </CardContent>
-               </Card>
+                        {/* Shimmer Progress Bar + Security Footer */}
+                        <div className="space-y-3">
+                           <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                              <motion.div
+                                 initial={{ x: '-55%' }}
+                                 animate={{ x: '115%' }}
+                                 transition={{ repeat: Infinity, duration: 1.4, ease: 'easeInOut' }}
+                                 className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#3B4BFF] via-[#F5C45E] to-emerald-400"
+                              />
+                           </div>
+                           <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+                              <span className="inline-flex items-center gap-1.5">
+                                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                                 <span>256-bit Tenant Isolation</span>
+                              </span>
+                              <span className="text-slate-300 font-semibold">Servora Cloud OS</span>
+                           </div>
+                        </div>
+                     </CardContent>
+                  </Card>
+               </motion.div>
             </motion.div>
          )}
       </AnimatePresence>
