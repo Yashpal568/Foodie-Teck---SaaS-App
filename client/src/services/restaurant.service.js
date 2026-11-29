@@ -252,23 +252,33 @@ export const updateRestaurantProfile = async (restaurantId, profileData) => {
     .select('*')
     .maybeSingle()
 
-  // Graceful compatibility if additive columns haven't been migrated yet
-  if (error && /column .* does not exist|gstin|owner_name|fssai|pin_code/i.test(String(error.message || ''))) {
-    const fallbackPayload = {
-      business_name: updatePayload.business_name,
-      address: updatePayload.address,
-      phone: updatePayload.phone,
-      description: updatePayload.description,
-      updated_at: updatePayload.updated_at,
-      ...(updatePayload.logo_url ? { logo_url: updatePayload.logo_url } : {}),
-      ...(updatePayload.cover_url ? { cover_url: updatePayload.cover_url } : {}),
-    }
-    const retry = await supabase
+  // Graceful compatibility if `restaurant_type` or additive columns are not in PostgREST schema cache
+  if (error && /PGRST204|Could not find the .* column|column .* does not exist|gstin|owner_name|fssai|pin_code|restaurant_type/i.test(String(error.message || '') + String(error.code || ''))) {
+    const { restaurant_type: _rt, ...withoutTypePayload } = updatePayload
+    let retry = await supabase
       .from('restaurants')
-      .update(fallbackPayload)
+      .update(withoutTypePayload)
       .eq('id', uuid)
       .select('*')
       .maybeSingle()
+
+    if (retry.error && /PGRST204|Could not find the .* column|column .* does not exist/i.test(String(retry.error.message || '') + String(retry.error.code || ''))) {
+      const fallbackPayload = {
+        business_name: updatePayload.business_name,
+        address: updatePayload.address,
+        phone: updatePayload.phone,
+        description: updatePayload.description,
+        updated_at: updatePayload.updated_at,
+        ...(updatePayload.logo_url ? { logo_url: updatePayload.logo_url } : {}),
+        ...(updatePayload.cover_url ? { cover_url: updatePayload.cover_url } : {}),
+      }
+      retry = await supabase
+        .from('restaurants')
+        .update(fallbackPayload)
+        .eq('id', uuid)
+        .select('*')
+        .maybeSingle()
+    }
     data = retry.data
     error = retry.error
   }
