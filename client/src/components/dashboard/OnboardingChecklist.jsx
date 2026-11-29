@@ -203,10 +203,14 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
       }
     };
 
-    // Initial twin firework + confetti bursts
-    spawnBurst(canvas.width * 0.22, canvas.height * 0.35, 60);
-    spawnBurst(canvas.width * 0.78, canvas.height * 0.35, 60);
-    spawnBurst(canvas.width * 0.5, canvas.height * 0.22, 70);
+    // Initial twin firework + confetti bursts, plus periodic ambient bursts
+    const triggerShow = () => {
+      spawnBurst(canvas.width * 0.18, canvas.height * 0.34, 55);
+      spawnBurst(canvas.width * 0.82, canvas.height * 0.34, 55);
+      spawnBurst(canvas.width * 0.5, canvas.height * 0.18, 60);
+    };
+    triggerShow();
+    const intervalId = window.setInterval(triggerShow, 2600);
 
     const tick = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -214,10 +218,10 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.16; // gravity
+        p.vy += 0.14; // gravity
         p.vx *= 0.99;
         p.rotation += p.vr;
-        p.alpha -= 0.008;
+        p.alpha -= 0.007;
         if (p.alpha <= 0 || p.y > canvas.height + 20) {
           particles.splice(i, 1);
           continue;
@@ -236,14 +240,13 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
         }
         ctx.restore();
       }
-      if (particles.length > 0) {
-        animId = window.requestAnimationFrame(tick);
-      }
+      animId = window.requestAnimationFrame(tick);
     };
     animId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.clearInterval(intervalId);
       if (animId) window.cancelAnimationFrame(animId);
     };
   }, [showLaunchModal, burstSeed]);
@@ -426,32 +429,18 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
               onClick={(e) => e.stopPropagation()}
               className="relative z-[122] w-full max-w-[460px] rounded-[2rem] bg-white border border-slate-200/80 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.65)] overflow-hidden text-center"
             >
-              {/* Luxury Dark & Gold Ribbon Banner */}
-              <div className="relative h-44 bg-gradient-to-br from-[#090D1F] via-[#121936] to-[#1e1b4b] px-5 pt-4 overflow-hidden">
-                {/* Decorative Gold Silk Waves SVG */}
-                <svg
-                  viewBox="0 0 460 180"
-                  className="absolute inset-0 w-full h-full pointer-events-none opacity-85"
-                  preserveAspectRatio="none"
-                >
-                  <defs>
-                    <linearGradient id="servoraGoldRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#FDE68A" stopOpacity="0.85" />
-                      <stop offset="50%" stopColor="#D97706" stopOpacity="0.6" />
-                      <stop offset="100%" stopColor="#FBBF24" stopOpacity="0.2" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M-20,130 C90,50 180,170 290,80 C360,25 420,90 480,35" fill="none" stroke="url(#servoraGoldRibbon)" strokeWidth="14" strokeLinecap="round" />
-                  <path d="M-20,155 C110,85 210,190 320,95 C380,45 430,115 480,65" fill="none" stroke="url(#servoraGoldRibbon)" strokeWidth="5" strokeLinecap="round" opacity="0.6" />
-                  <circle cx="48" cy="96" r="22" fill="#FDE68A" fillOpacity="0.18" />
-                  <circle cx="84" cy="76" r="14" fill="#F59E0B" fillOpacity="0.24" />
-                  <circle cx="395" cy="98" r="24" fill="#FDE68A" fillOpacity="0.15" />
-                  <circle cx="355" cy="74" r="13" fill="#FFFFFF" fillOpacity="0.16" />
-                </svg>
+              {/* Luxury Dark & Gold Ribbon + Balloon Banner */}
+              <div className="relative h-48 bg-[#090D1F] px-5 pt-4 overflow-hidden">
+                <img
+                  src="/images/grand-opening-banner.jpg"
+                  alt="Grand Opening Celebration"
+                  className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30 pointer-events-none" />
 
                 {/* Top Controls */}
                 <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-amber-300/40 text-[10px] font-black uppercase tracking-wider text-amber-300 shadow-sm">
                     <Sparkles className="w-3 h-3" />
                     Grand Opening &bull; 100% Live
                   </span>
@@ -460,7 +449,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                     <button
                       type="button"
                       onClick={handleReplayCelebrate}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-white cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 text-[10px] font-bold text-white cursor-pointer transition-colors"
                       title="Replay celebration"
                     >
                       <Volume2 className="w-3 h-3 text-amber-300" />
@@ -469,7 +458,7 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                     <button
                       type="button"
                       onClick={() => setShowLaunchModal(false)}
-                      className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
+                      className="w-7 h-7 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
                       title="Close"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -484,10 +473,10 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
                   initial={{ scale: 0.6, rotate: -10 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: 'spring', stiffness: 280, damping: 16 }}
-                  className="w-20 h-20 rounded-full bg-white p-1.5 shadow-xl border border-amber-100"
+                  className="w-20 h-20 rounded-full bg-white p-1.5 shadow-[0_10px_30px_rgba(245,158,11,0.35)] border border-amber-100"
                 >
-                  <div className="w-full h-full rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 flex items-center justify-center shadow-inner">
-                    <Crown className="w-8 h-8 text-slate-950" />
+                  <div className="w-full h-full rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 flex items-center justify-center shadow-inner">
+                    <Crown className="w-8 h-8 text-white drop-shadow-xs" />
                   </div>
                 </motion.div>
               </div>
@@ -495,10 +484,10 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
               {/* Greeting, Stats, Copy Link & CTAs */}
               <div className="px-6 pt-3 pb-6 space-y-5">
                 <div className="space-y-1.5">
-                  <h3 className="text-2xl sm:text-[26px] font-black text-slate-900 tracking-tight">
+                  <h3 className="font-serif italic text-[32px] font-bold text-[#0F172A] tracking-tight leading-tight">
                     Congratulations!
                   </h3>
-                  <p className="text-sm font-extrabold text-indigo-600">
+                  <p className="text-[15px] font-semibold text-slate-800">
                     {profile?.business_name || 'Your restaurant'} is Officially Live!
                   </p>
                   <p className="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">
@@ -508,21 +497,21 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
 
                 {/* 3-Column Metrics */}
                 <div className="grid grid-cols-3 gap-2.5">
-                  <div className="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Menu Live</span>
-                    <span className="text-sm sm:text-base font-black text-slate-900 mt-0.5 block">
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 block">Menu Live</span>
+                    <span className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 block">
                       {counts.menuCount} {counts.menuCount === 1 ? 'Dish' : 'Dishes'}
                     </span>
                   </div>
-                  <div className="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-3">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-slate-400 block">Standees</span>
-                    <span className="text-sm sm:text-base font-black text-slate-900 mt-0.5 block">
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-indigo-600 block">Standees</span>
+                    <span className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 block">
                       {counts.qrCount} {counts.qrCount === 1 ? 'QR' : 'QRs'}
                     </span>
                   </div>
-                  <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 block">Commission</span>
-                    <span className="text-sm sm:text-base font-black text-emerald-700 mt-0.5 block">0% Cut</span>
+                  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-amber-600 block">Commission</span>
+                    <span className="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5 block">0% Cut</span>
                   </div>
                 </div>
 
