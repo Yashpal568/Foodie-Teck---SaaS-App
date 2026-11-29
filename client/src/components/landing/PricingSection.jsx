@@ -230,7 +230,7 @@ const normalizePlan = (p) => {
     tableLimit: parseInt(p.table_limit || p.tableLimit || 9999, 10),
     popular: Boolean(p.popular),
     isWelcomePlan,
-    features: rawFeatures.slice(0, 5),
+    features: rawFeatures,
   }
 }
 
