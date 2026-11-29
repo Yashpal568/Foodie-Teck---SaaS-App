@@ -449,7 +449,7 @@ export default function PricingPage() {
           return (
             <div>
               {isSlider && (
-                <div className="flex items-center justify-between mb-3 px-1">
+                <div className="hidden lg:flex items-center justify-between mb-3 px-1">
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
                     3-Month Plans &bull; Includes One-Time Welcome Offer
                   </p>
@@ -474,14 +474,14 @@ export default function PricingPage() {
                 </div>
               )}
 
-              {/* Vertical Plan Cards (3-column grid or 3-per-view slider) */}
+              {/* Vertical Plan Cards (list view on mobile; 3-column grid or 3-per-view slider on desktop) */}
               <div
                 ref={isSlider ? sliderRef : undefined}
                 className={cn(
+                  "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-4 max-w-md mx-auto md:max-w-none",
                   isSlider
-                    ? "flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar pt-5 pb-4 px-0 sm:px-1 items-stretch"
-                    : "grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch pt-4 max-w-md mx-auto md:max-w-none",
-                  !isSlider && visiblePlans.length >= 3 && "lg:grid-cols-3"
+                    ? "lg:flex lg:gap-6 lg:overflow-x-auto lg:snap-x lg:snap-mandatory lg:scroll-smooth lg:no-scrollbar lg:pt-5 lg:pb-4 lg:px-1"
+                    : visiblePlans.length >= 3 && "lg:grid-cols-3"
                 )}
               >
                 {visiblePlans.map((p, idx) => (
@@ -492,7 +492,7 @@ export default function PricingPage() {
                     transition={{ delay: idx * 0.06, duration: 0.35 }}
                     className={cn(
                       "p-6 sm:p-7 rounded-3xl transition-all duration-300 flex flex-col justify-between relative bg-white",
-                      isSlider && "snap-center sm:snap-start shrink-0 w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]",
+                      isSlider && "lg:snap-start lg:shrink-0 lg:w-[calc((100%-3rem)/3)]",
                       p.popular
                         ? "border-2 border-indigo-500 shadow-xl shadow-indigo-500/10 ring-1 ring-indigo-500/10"
                         : "border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-lg"
