@@ -68,6 +68,7 @@ function Dashboard() {
   const [currency, setCurrency] = useState("INR"); // Default to Indian Rupee
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [plan, setPlan] = useState(null);
+  const [liveDbPlan, setLiveDbPlan] = useState(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [upgradeLimitType, setUpgradeLimitType] = useState("general");
   const todayDateKey = formatLocalDateKey();
@@ -136,6 +137,39 @@ function Dashboard() {
   const [isSuspended, setIsSuspended] = useState(false);
   const [suspendedSubView, setSuspendedSubView] = useState(null); // null | 'support' | 'account'
   const [verificationError, setVerificationError] = useState(null);
+
+  // Sync live plan entitlements from subscription_plans (updated via Admin Panel)
+  useEffect(() => {
+    let active = true;
+    const fetchLivePlanRow = async () => {
+      if (!plan?.name) return;
+      try {
+        const { data: rows } = await supabase.from("subscription_plans").select("*");
+        if (!active || !rows?.length) return;
+        const target = plan.name.trim().toLowerCase();
+        const match = rows.find((r) => {
+          const rName = String(r.name || "").trim().toLowerCase();
+          if (rName === target) return true;
+          if (r.id === "PLN-UNLIMITED" && (target.includes("unlimited") || target.includes("welcome") || target.includes("all-in-one"))) return true;
+          return false;
+        });
+        if (match) setLiveDbPlan(match);
+      } catch {
+        // Fallback to static tier map
+      }
+    };
+    fetchLivePlanRow();
+
+    const planChannel = supabase
+      .channel("dashboard_live_plan_entitlements")
+      .on("postgres_changes", { event: "*", schema: "public", table: "subscription_plans" }, fetchLivePlanRow)
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(planChannel);
+    };
+  }, [plan?.name]);
 
   // Verify Auth & Plan Status
   const verifyAuthAndPlan = useCallback(async () => {
@@ -604,7 +638,12 @@ function Dashboard() {
               {/* ── MAIN CONTENT AREA ── */}
               <div className="flex-1 p-3 sm:p-4 lg:p-6 xl:p-8 space-y-4 lg:space-y-6">
                 {/* ── 0. ONBOARDING CHECKLIST ── */}
-                <OnboardingChecklist profile={profile} onSetupClick={() => setActiveItem('settings')} />
+                <OnboardingChecklist
+                  profile={profile}
+                  restaurantId={restaurantId}
+                  onSetupClick={() => setActiveItem('settings')}
+                  onNavigate={(tab) => setActiveItem(tab)}
+                />
 
                 {/* ── 1. FULL WIDTH KPI OVERVIEW CARDS ── */}
                 <OverviewCards restaurantId={restaurantId} selectedDate={selectedDate} />
@@ -728,6 +767,7 @@ function Dashboard() {
         return (
           <QRCodeManagement
             plan={plan}
+            liveDbPlan={liveDbPlan}
             activeItem={activeItem}
             setActiveItem={setActiveItem}
             navigate={navigate}
@@ -744,6 +784,7 @@ function Dashboard() {
             setActiveItem={setActiveItem}
             navigate={navigate}
             plan={plan}
+            liveDbPlan={liveDbPlan}
             restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || profile?.id || urlId)}
           />
         );
@@ -778,12 +819,13 @@ function Dashboard() {
               navigate={navigate}
               restaurantId={resolvedId || profile?.id || urlId}
               plan={plan}
+              liveDbPlan={liveDbPlan}
             />
           </div>
         );
 
       case "analytics": {
-        const analyticsPlanDetails = getPlanDetails(plan?.name)
+        const analyticsPlanDetails = getPlanDetails(plan?.name, liveDbPlan)
         if (!analyticsPlanDetails.advancedAnalytics) {
           return (
             <ModuleLockOverlay
@@ -811,7 +853,7 @@ function Dashboard() {
       }
 
       case "customers": {
-        const crmPlanDetails = getPlanDetails(plan?.name)
+        const crmPlanDetails = getPlanDetails(plan?.name, liveDbPlan)
         if (!crmPlanDetails.crmUnlocked) {
           return (
             <ModuleLockOverlay

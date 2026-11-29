@@ -1,73 +1,203 @@
-import React from 'react';
-import { CheckCircle2, Circle, ArrowRight, Store, MapPin, Phone, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  CheckCircle2,
+  Circle,
+  ArrowRight,
+  Store,
+  MapPin,
+  Phone,
+  Image as ImageIcon,
+  UtensilsCrossed,
+  QrCode,
+  Rocket,
+  X,
+} from 'lucide-react';
 import { motion } from 'framer-motion';
+import { supabase } from '@/lib/supabase';
 
-export default function OnboardingChecklist({ profile, onSetupClick }) {
-  if (!profile || profile.id === 'demo-merchant' || profile.id === 'demo' || profile.id === 'guest') return null;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  // We consider it complete if they have phone, address, and logo
-  const hasPhone = !!profile.phone && profile.phone !== '+91 98765 43210';
-  const hasAddress = !!profile.address && profile.address !== 'Main Square Mall, Floor 2';
-  const hasLogo = !!profile.logo_url || !!profile.avatar;
+export default function OnboardingChecklist({ profile, restaurantId, onSetupClick, onNavigate }) {
+  const effectiveId = restaurantId || profile?.id;
+  const isDemo = !profile || profile.id === 'demo-merchant' || profile.id === 'demo' || profile.id === 'guest';
+
+  const [counts, setCounts] = useState({ menuCount: 0, qrCount: 0, loaded: false });
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return Boolean(effectiveId && localStorage.getItem(`servora_launch_dismissed_${effectiveId}`));
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    let active = true;
+    if (isDemo || !UUID_REGEX.test(String(effectiveId || ''))) return;
+
+    const loadProgress = async () => {
+      try {
+        const [menuRes, qrRes] = await Promise.all([
+          supabase
+            .from('menu_items')
+            .select('id', { count: 'exact', head: true })
+            .eq('restaurant_id', effectiveId),
+          supabase
+            .from('qr_codes')
+            .select('id', { count: 'exact', head: true })
+            .eq('restaurant_id', effectiveId),
+        ]);
+        if (active) {
+          setCounts({
+            menuCount: menuRes?.count || 0,
+            qrCount: qrRes?.count || 0,
+            loaded: true,
+          });
+        }
+      } catch {
+        if (active) setCounts((prev) => ({ ...prev, loaded: true }));
+      }
+    };
+
+    loadProgress();
+    window.addEventListener('menuUpdated', loadProgress);
+    window.addEventListener('qrCodesUpdated', loadProgress);
+    return () => {
+      active = false;
+      window.removeEventListener('menuUpdated', loadProgress);
+      window.removeEventListener('qrCodesUpdated', loadProgress);
+    };
+  }, [effectiveId, isDemo]);
+
+  if (isDemo) return null;
+
+  const hasPhone = Boolean(profile.phone && profile.phone !== '+91 98765 43210');
+  const hasAddress = Boolean(profile.address && profile.address !== 'Main Square Mall, Floor 2');
+  const hasLogo = Boolean(profile.logo_url || profile.avatar);
+  const hasMenu = counts.menuCount > 0;
+  const hasQrs = counts.qrCount > 0;
+
+  const goTo = (tab) => {
+    if (onNavigate) onNavigate(tab);
+    else if (onSetupClick) onSetupClick();
+  };
 
   const steps = [
-    { label: "Create Account", isComplete: true, icon: Store },
-    { label: "Purchase Plan", isComplete: true, icon: CheckCircle2 },
-    { label: "Add Phone Number", isComplete: hasPhone, icon: Phone },
-    { label: "Set Location Address", isComplete: hasAddress, icon: MapPin },
-    { label: "Upload Restaurant Logo", isComplete: hasLogo, icon: ImageIcon }
+    { key: 'account', label: 'Create Account', isComplete: true, icon: Store, tab: 'settings' },
+    { key: 'plan', label: 'Activate Plan', isComplete: true, icon: CheckCircle2, tab: 'settings' },
+    { key: 'phone', label: 'Add Phone Number', isComplete: hasPhone, icon: Phone, tab: 'settings' },
+    { key: 'address', label: 'Set Location Address', isComplete: hasAddress, icon: MapPin, tab: 'settings' },
+    { key: 'logo', label: 'Upload Restaurant Logo', isComplete: hasLogo, icon: ImageIcon, tab: 'settings' },
+    { key: 'menu', label: 'Add Menu Items', isComplete: hasMenu, icon: UtensilsCrossed, tab: 'menu' },
+    { key: 'qr', label: 'Generate Table QRs', isComplete: hasQrs, icon: QrCode, tab: 'qr' },
   ];
 
-  const completedSteps = steps.filter(s => s.isComplete).length;
+  const completedSteps = steps.filter((s) => s.isComplete).length;
   const totalSteps = steps.length;
   const progress = Math.round((completedSteps / totalSteps) * 100);
+  const isReadyToLaunch = progress === 100;
 
-  if (progress === 100) return null;
+  if (isReadyToLaunch && dismissed) return null;
 
-  const ringCircumference = 113.1
-  const ringOffset = Number((ringCircumference * (1 - progress / 100)).toFixed(2))
+  const nextStep = steps.find((s) => !s.isComplete);
+  const primaryActionLabel =
+    nextStep?.key === 'menu'
+      ? 'Add Menu Items'
+      : nextStep?.key === 'qr'
+      ? 'Generate Table QRs'
+      : 'Complete Profile';
+
+  const ringCircumference = 113.1;
+  const ringOffset = Number((ringCircumference * (1 - progress / 100)).toFixed(2));
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      if (effectiveId) localStorage.setItem(`servora_launch_dismissed_${effectiveId}`, '1');
+    } catch {
+      // ignore storage error
+    }
+  };
+
+  const handleLaunchMenu = () => {
+    if (effectiveId) {
+      window.open(`/menu/${effectiveId}`, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-gradient-to-r from-white via-white to-[#EFF4FF]/60 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_-4px_rgba(9,13,31,0.05)] relative overflow-hidden"
+      className={`border rounded-2xl p-4 sm:p-5 shadow-[0_2px_10px_-4px_rgba(9,13,31,0.05)] relative overflow-hidden ${
+        isReadyToLaunch
+          ? 'bg-gradient-to-r from-emerald-50/90 via-white to-indigo-50/70 border-emerald-200/90'
+          : 'bg-gradient-to-r from-white via-white to-[#EFF4FF]/60 border-slate-200/90'
+      }`}
     >
+      {isReadyToLaunch && (
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="absolute top-3 right-3 w-7 h-7 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+          title="Dismiss launch guide"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
         <div className="flex-1 min-w-0 space-y-2.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="bg-[#EFF4FF] text-[#3B4BFF] border border-[#C7D7FE]/80 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shrink-0">
-              Setup Required
+            <span
+              className={`border text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shrink-0 ${
+                isReadyToLaunch
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                  : 'bg-[#EFF4FF] text-[#3B4BFF] border-[#C7D7FE]/80'
+              }`}
+            >
+              {isReadyToLaunch ? 'Ready to Launch' : 'Setup Guide'}
             </span>
-            <h2 className="text-base font-extrabold text-[#090D1F] tracking-tight">Complete your restaurant profile</h2>
+            <h2 className="text-base font-extrabold text-[#090D1F] tracking-tight">
+              {isReadyToLaunch
+                ? 'Your restaurant is ready — launch your live QR menu!'
+                : 'Complete full setup & launch your restaurant'}
+            </h2>
           </div>
           <p className="text-xs text-slate-600 max-w-2xl">
-            Complete the remaining steps so diners see your verified brand, phone number, and location on every QR menu &amp; GST receipt.
+            {isReadyToLaunch
+              ? 'Your brand profile, digital menu, and table QR codes are configured. Open your live menu or print table standees to start accepting guest orders.'
+              : 'Finish your brand profile, add your dishes, and generate table QR standees so guests can scan, order, and receive GST bills seamlessly.'}
           </p>
-          
+
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {steps.map((step, idx) => (
+            {steps.map((step) => (
               <button
-                key={idx}
+                key={step.key}
                 type="button"
-                onClick={onSetupClick}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                onClick={() => goTo(step.tab)}
+                className={`min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
                   step.isComplete
-                    ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-700'
+                    ? 'bg-emerald-50/80 border-emerald-200/80 text-emerald-700'
                     : 'bg-white border-slate-200 text-slate-600 hover:border-[#C7D7FE] hover:text-[#3B4BFF]'
                 }`}
               >
-                {step.isComplete ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Circle className="w-3.5 h-3.5 shrink-0 text-slate-400" />}
+                {step.isComplete ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Circle className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                )}
                 <span className={step.isComplete ? 'line-through opacity-75' : ''}>{step.label}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="w-full md:w-auto flex items-center justify-between md:justify-end gap-4 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+        <div className="w-full md:w-auto flex items-center justify-between md:justify-end gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
           <div className="flex items-center gap-2.5">
             <div className="text-right">
-              <div className="text-xl font-extrabold text-[#3B4BFF] leading-none">{progress}%</div>
+              <div className={`text-xl font-extrabold leading-none ${isReadyToLaunch ? 'text-emerald-600' : 'text-[#3B4BFF]'}`}>
+                {progress}%
+              </div>
               <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-0.5">Completed</div>
             </div>
             <svg className="w-11 h-11 -rotate-90 shrink-0" viewBox="0 0 44 44">
@@ -77,7 +207,7 @@ export default function OnboardingChecklist({ profile, onSetupClick }) {
                 cy="22"
                 r="18"
                 fill="none"
-                stroke="#3B4BFF"
+                stroke={isReadyToLaunch ? '#10B981' : '#3B4BFF'}
                 strokeWidth="4"
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
@@ -86,14 +216,35 @@ export default function OnboardingChecklist({ profile, onSetupClick }) {
               />
             </svg>
           </div>
-          <button 
-            type="button"
-            onClick={onSetupClick}
-            className="min-h-[42px] px-4 bg-gradient-to-r from-[#3B4BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-          >
-            <span>Finish Setup</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+
+          {isReadyToLaunch ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => goTo('qr')}
+                className="min-h-[42px] px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap"
+              >
+                Print QRs
+              </button>
+              <button
+                type="button"
+                onClick={handleLaunchMenu}
+                className="min-h-[42px] px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 text-white text-xs font-bold rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+              >
+                <Rocket className="w-3.5 h-3.5" />
+                <span>Launch Restaurant</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => goTo(nextStep?.tab || 'settings')}
+              className="min-h-[42px] px-4 bg-gradient-to-r from-[#3B4BFF] to-[#4F46E5] hover:brightness-105 text-white text-xs font-bold rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            >
+              <span>{primaryActionLabel}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </motion.div>
