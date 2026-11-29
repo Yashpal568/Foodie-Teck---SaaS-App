@@ -28,6 +28,7 @@ export default function LandingPage() {
   }, [location.hash])
 
   useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_LANDING_STATS_RPC !== 'true') return
     let active = true
     const fetchPlatformStats = async () => {
       try {
