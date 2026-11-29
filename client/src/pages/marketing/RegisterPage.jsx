@@ -318,7 +318,7 @@ export default function RegisterPage() {
 
                            <div className="space-y-1.5">
                               <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                                 {restaurantName ? `Preparing ${restaurantName}` : 'Setting Up Your Restaurant'}
+                                 {formData.businessName ? `Preparing ${formData.businessName}` : 'Setting Up Your Restaurant'}
                               </h3>
                               <p className="text-xs sm:text-sm font-medium text-slate-300/90 min-h-5">
                                  {initStatus || 'Provisioning your digital menu, KDS & GST engine...'}
