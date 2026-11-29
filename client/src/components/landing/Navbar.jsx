@@ -28,14 +28,13 @@ export default function Navbar() {
         if (session?.user?.id) {
           const { data: rest } = await supabase
             .from('restaurants')
-            .select('status, subscription_status')
+            .select('status')
             .eq('owner_id', session.user.id)
             .maybeSingle()
           if (active && rest) {
             const status = String(rest.status || '').toLowerCase()
-            const subStatus = String(rest.subscription_status || '').toLowerCase()
             setHasActiveRestaurant(
-              status === 'active' || status === 'approved' || subStatus === 'active'
+              status === 'active' || status === 'approved'
             )
           }
         } else {
