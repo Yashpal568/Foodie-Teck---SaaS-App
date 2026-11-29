@@ -125,11 +125,17 @@ export async function cleanupOrphanedUpload({
   }
 
   // Persist durable orphan recovery record in audit_logs whenever Storage removal did not succeed
-  if (!result.storageRemoved && bucket && storagePath) {
+  // Requires valid tenant UUID and tenant-scoped path (never writes restaurant_id: null)
+  const hasValidTenantScope =
+    UUID_REGEX.test(String(restaurantId || '')) &&
+    Object.values(PRIVATE_BUCKETS).includes(bucket) &&
+    String(storagePath || '').startsWith(`${restaurantId}/`)
+
+  if (!result.storageRemoved && hasValidTenantScope) {
     try {
       const { data: { user } = {} } = (await supabase.auth.getUser?.()) || {}
       const { error: auditErr } = await supabase.from('audit_logs').insert({
-        restaurant_id: UUID_REGEX.test(String(restaurantId || '')) ? restaurantId : null,
+        restaurant_id: restaurantId,
         action: `ORPHAN_CLEANUP_PENDING: ${ref} (${category || 'Private Document'}) — ${failureReason || 'Pending admin cleanup'}`,
         actor: user?.email || user?.id || 'Authenticated Merchant',
         severity: 'WARNING',

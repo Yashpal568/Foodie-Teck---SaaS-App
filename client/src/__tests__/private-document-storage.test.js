@@ -551,6 +551,48 @@ describe('Phase 3: Private Document Storage & Security Hardening', () => {
 
     expect(ltSpy).toHaveBeenCalledWith('created_at', '2026-11-29T10:30:00Z')
   })
+
+  it('refuses to write audit_logs with null restaurant_id or mismatched tenant storagePath', async () => {
+    mockStorageFrom.mockReturnValue({
+      remove: vi.fn(async () => ({ data: null, error: { message: 'denied' } })),
+    })
+    const auditInserts = []
+    mockFrom.mockImplementation((table) => ({
+      update: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              eq: vi.fn(async () => ({ error: null })),
+            })),
+          })),
+        })),
+      })),
+      insert: vi.fn((payload) => {
+        if (table === 'audit_logs') auditInserts.push(payload)
+        return Promise.resolve({ error: null })
+      }),
+    }))
+
+    // 1. Null / non-UUID restaurantId must not write audit_logs
+    const resNull = await cleanupOrphanedUpload({
+      bucket: PRIVATE_BUCKETS.LEGAL,
+      storagePath: `${REST_A}/doc.pdf`,
+      restaurantId: null,
+      category: 'FSSAI Document',
+    })
+    expect(resNull.auditPersisted).toBe(false)
+    expect(auditInserts).toHaveLength(0)
+
+    // 2. Cross-tenant storagePath (REST_B path under REST_A) must not write audit_logs
+    const resMismatch = await cleanupOrphanedUpload({
+      bucket: PRIVATE_BUCKETS.LEGAL,
+      storagePath: `${REST_B}/doc.pdf`,
+      restaurantId: REST_A,
+      category: 'FSSAI Document',
+    })
+    expect(resMismatch.auditPersisted).toBe(false)
+    expect(auditInserts).toHaveLength(0)
+  })
 })
 
 function REST_ID_OR_A() {
