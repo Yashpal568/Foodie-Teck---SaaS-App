@@ -235,7 +235,7 @@ export default function AdminPlansPage() {
   // Plan form fields
   const [planId, setPlanId] = useState('')
   const [planName, setPlanName] = useState('')
-  const [planPrice, setPlanPrice] = useState('2100')
+  const [planPrice, setPlanPrice] = useState('699')
   const [billingCycle, setBillingCycle] = useState('3_MONTHS')
   const [durationDays, setDurationDays] = useState(90)
   const [planLimit, setPlanLimit] = useState('9999')
