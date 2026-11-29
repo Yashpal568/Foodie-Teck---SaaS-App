@@ -46,7 +46,7 @@ export function getPlanDetails(planName, dbPlanRow = null) {
   let base = PLAN_TIERS.Starter
   if (normalized.includes('unlimited') || normalized.includes('all-in-one') || normalized.includes('welcome')) base = PLAN_TIERS.Unlimited
   else if (normalized.includes('premium') || normalized.includes('enterprise')) base = PLAN_TIERS.Enterprise
-  else if (normalized.includes('professional') || normalized === 'pro' || normalized.includes(' pro')) base = PLAN_TIERS.Professional
+  else if (normalized.includes('professional') || normalized === 'pro' || normalized.startsWith('pro ') || normalized.includes(' pro')) base = PLAN_TIERS.Professional
   else if (normalized.includes('starter') || normalized.includes('basic') || normalized.includes('free')) base = PLAN_TIERS.Starter
 
   if (!dbPlanRow) return base

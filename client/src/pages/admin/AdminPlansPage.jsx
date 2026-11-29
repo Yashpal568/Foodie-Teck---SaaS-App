@@ -494,6 +494,15 @@ export default function AdminPlansPage() {
       })
       const { error } = await supabase.from('subscription_plans').upsert(payload)
       if (error) throw error
+
+      // Retire the old one-time welcome offer from new purchases without touching
+      // existing subscription records or their historical plan/price snapshots.
+      const { error: legacyPlanError } = await supabase
+        .from('subscription_plans')
+        .update({ active: false })
+        .eq('id', 'PLN-UNLIMITED')
+      if (legacyPlanError) throw legacyPlanError
+
       toast.success('All 9 Basic, Pro & Premium plans synced to Supabase', {
         description: 'Monthly, Quarterly & Annual tiers are now live on website and dashboard.',
       })

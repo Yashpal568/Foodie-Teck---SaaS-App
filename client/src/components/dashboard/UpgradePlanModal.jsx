@@ -41,7 +41,7 @@ export default function UpgradePlanModal({
   const [showUPIModal, setShowUPIModal] = useState(false)
   const currentPlan = getPlanDetails(currentPlanName)
   const [targetUpgradePlan, setTargetUpgradePlan] = useState(
-    PLAN_TIERS.Unlimited
+    PLAN_TIERS.Enterprise
   )
 
   const getLimitDetails = () => {
@@ -73,7 +73,7 @@ export default function UpgradePlanModal({
           badgeColor: 'bg-violet-50 text-violet-600 border-violet-200',
           icon: <Crown className="w-5 h-5 text-violet-500" />,
           iconBg: 'bg-violet-50 border-violet-100',
-          desc: `Customer tracking and marketing tools are exclusive to Professional & Enterprise plans. Upgrade to turn one-time diners into loyal regulars.`,
+          desc: `Customer CRM and loyalty tools are included in Pro and Premium plans. Upgrade to turn one-time diners into loyal regulars.`,
           usagePct: null,
         }
       default:
@@ -93,9 +93,39 @@ export default function UpgradePlanModal({
 
   const plans = [
     {
-      key: 'Unlimited',
+      key: 'Basic',
+      plan: PLAN_TIERS.Starter,
+      badge: 'Essential',
+      badgeStyle: 'bg-slate-100 text-slate-700 border-0',
+      selectedBorder: 'border-blue-500 ring-2 ring-blue-500/20',
+      unselectedBorder: 'border-slate-200 hover:border-blue-300',
+      selectedBg: 'bg-gradient-to-br from-blue-50/80 to-white',
+      unselectedBg: 'bg-white',
+      checkColor: 'text-blue-500',
+      priceColor: 'text-blue-700',
+      icon: <Zap className="w-4 h-4 text-blue-500" />,
+      features: PLAN_TIERS.Starter.features,
+    },
+    {
+      key: 'Pro',
+      plan: PLAN_TIERS.Professional,
+      badge: 'Most Popular',
+      badgeStyle: 'bg-indigo-600 text-white border-0',
+      selectedBorder: 'border-indigo-500 ring-2 ring-indigo-500/20',
+      unselectedBorder: 'border-slate-200 hover:border-indigo-300',
+      selectedBg: 'bg-gradient-to-br from-indigo-50/80 to-white',
+      unselectedBg: 'bg-white',
+      checkColor: 'text-indigo-500',
+      priceColor: 'text-indigo-700',
+      icon: <Star className="w-4 h-4 text-indigo-500" />,
+      features: PLAN_TIERS.Professional.features,
+    },
+    {
+      key: 'Premium',
+      plan: PLAN_TIERS.Enterprise,
+      badge: 'Full Capacity',
       plan: PLAN_TIERS.Unlimited,
-      badge: 'Founder Launch • 3 Months',
+      badge: 'Full Capacity',
       badgeStyle: 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-0',
       selectedBorder: 'border-blue-500 ring-2 ring-blue-500/20',
       unselectedBorder: 'border-slate-200 hover:border-blue-300',
@@ -104,14 +134,7 @@ export default function UpgradePlanModal({
       checkColor: 'text-blue-500',
       priceColor: 'text-blue-700',
       icon: <Crown className="w-4 h-4 text-blue-500" />,
-      features: [
-        'Unlimited Dining Tables & QR Codes',
-        'Unlimited Menu Items & Categories',
-        '3 Full Months Access @ ₹2,100 (₹700/mo)',
-        '0% Commission Direct UPI Ordering',
-        'Kitchen Display System (KDS) & GST Invoicing',
-        'Priority 24/7 Phone & WhatsApp Support'
-      ]
+      features: PLAN_TIERS.Enterprise.features
     }
   ]
 
@@ -227,7 +250,7 @@ export default function UpgradePlanModal({
                       <span className={`text-[28px] font-black tracking-tight ${isSelected ? p.priceColor : 'text-slate-800'}`}>
                         ₹{p.plan.price.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-[11px] text-blue-600 font-bold ml-1">/ 3 Months (₹700/mo effective)</span>
+                      <span className="text-[11px] text-blue-600 font-bold ml-1">/ month</span>
                     </div>
 
                     <Separator className="mb-3" />
