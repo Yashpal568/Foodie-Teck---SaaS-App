@@ -31,7 +31,8 @@ import {
   Plus,
   AlertCircle,
   Sparkles,
-  RefreshCw
+  RefreshCw,
+  RotateCcw
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { 
@@ -692,21 +693,21 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
                 type="button"
                 variant="outline"
                 onClick={handleDiscard}
-                className="flex-1 md:flex-none h-10 px-4 rounded-xl border-slate-200/90 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
+                className="flex-1 md:flex-none h-10 px-4 rounded-xl border-slate-200 bg-white hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold text-[#090D1F] flex items-center justify-center gap-2 shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <RotateCcw className="w-3.5 h-3.5 text-slate-600" />
                 <span>Discard</span>
               </Button>
               <Button
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="servora-btn-shimmer relative overflow-hidden flex-1 md:flex-none h-10 px-5 rounded-xl bg-gradient-to-r from-[#3B4BFF] via-[#4F5BFF] to-[#635BFF] hover:brightness-105 hover:-translate-y-0.5 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-[#3B4BFF]/25 active:scale-95 transition-all cursor-pointer border border-white/15"
+                className="servora-btn-shimmer relative overflow-hidden flex-1 md:flex-none h-10 px-5 rounded-xl bg-gradient-to-r from-[#3B4BFF] to-[#635BFF] hover:brightness-105 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(59,75,255,0.55)] active:scale-95 transition-all cursor-pointer border-0"
               >
                 {isSaving ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                 ) : (
-                  <Save className="w-3.5 h-3.5 text-[#F5C45E]" />
+                  <Save className="w-3.5 h-3.5 text-white" />
                 )}
                 <span>{isSaving ? 'Deploying...' : 'Save Changes'}</span>
               </Button>
