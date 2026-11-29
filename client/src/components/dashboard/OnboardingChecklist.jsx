@@ -81,11 +81,9 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
     };
   }, [effectiveId, isDemo]);
 
-  if (isDemo) return null;
-
-  const hasPhone = Boolean(profile.phone && profile.phone !== '+91 98765 43210');
-  const hasAddress = Boolean(profile.address && profile.address !== 'Main Square Mall, Floor 2');
-  const hasLogo = Boolean(profile.logo_url || profile.avatar);
+  const hasPhone = Boolean(profile?.phone && profile.phone !== '+91 98765 43210');
+  const hasAddress = Boolean(profile?.address && profile.address !== 'Main Square Mall, Floor 2');
+  const hasLogo = Boolean(profile?.logo_url || profile?.avatar);
   const hasMenu = counts.menuCount > 0;
   const hasQrs = counts.qrCount > 0;
 
@@ -108,8 +106,6 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
   const totalSteps = steps.length;
   const progress = Math.round((completedSteps / totalSteps) * 100);
   const isReadyToLaunch = progress === 100;
-
-  if (isReadyToLaunch && dismissed && launchPhase === 'idle') return null;
 
   const nextStep = steps.find((s) => !s.isComplete);
   const primaryActionLabel =
@@ -251,6 +247,8 @@ export default function OnboardingChecklist({ profile, restaurantId, onSetupClic
       if (animId) window.cancelAnimationFrame(animId);
     };
   }, [showLaunchModal, burstSeed]);
+
+  if (isDemo || (isReadyToLaunch && dismissed && launchPhase === 'idle')) return null;
 
   const handleLaunchClick = () => {
     try {
