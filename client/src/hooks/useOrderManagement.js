@@ -366,9 +366,23 @@ export const useOrderManagement = (restaurantId) => {
 
   // ── 4. Update Status via DB – WITH OPTIMISTIC UPDATES ──
   const updateStatus = async (orderId, newStatus) => {
-    // 1. Optimistic Update (Immediate UI feedback)
+    const nowIso = new Date().toISOString()
+    // 1. Optimistic Update (Immediate UI feedback + fresh stage timestamp so 5m auto-timer resets cleanly)
     setOrders(prev => {
-      const updated = prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o)
+      const updated = prev.map(o =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: newStatus,
+              updated_at: nowIso,
+              updatedAt: nowIso,
+              statusHistory: [
+                ...(Array.isArray(o.statusHistory) ? o.statusHistory : []),
+                { status: newStatus, timestamp: nowIso },
+              ],
+            }
+          : o
+      )
       if (['FINISHED', 'CANCELLED'].includes(newStatus)) {
         const moved = updated.find(o => o.id === orderId)
         if (moved) {
