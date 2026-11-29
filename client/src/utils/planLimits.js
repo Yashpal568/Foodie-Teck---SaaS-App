@@ -2,137 +2,54 @@
 
 export const PLAN_TIERS = {
   Starter: {
-    id: 'PLN-STARTER',
-    name: 'Starter',
-    price: 999,
-    formattedPrice: '₹999',
-    billingPeriod: '1 Month',
-    durationDays: 30,
-    monthlyEquivalent: '₹999/mo',
-    tableLimit: 10,
-    menuItemLimit: 150,
-    orderMonthlyLimit: 2000,
-    crmUnlocked: false,
-    advancedAnalytics: false,
-    customHardware: false,
-    color: 'blue',
-    popular: false,
-    tagline: 'Essential QR Menu, POS Billing & Live KDS for up to 10 tables',
-    features: [
-      'Up to 10 Dining Tables & QR Codes',
-      'Up to 150 Menu Items',
-      'Digital QR Menu (0% Commission)',
-      'Live Kitchen Display System (KDS)',
-      'Basic GST Billing & Thermal Printing',
-      'Email Support',
-    ],
+    id: 'PLN-STARTER', name: 'Basic', price: 699, formattedPrice: '₹699',
+    billingPeriod: '1 Month', durationDays: 30, monthlyEquivalent: '₹699/mo',
+    tableLimit: 10, menuItemLimit: 150, orderMonthlyLimit: 2000,
+    crmUnlocked: false, advancedAnalytics: false, customHardware: false,
+    color: 'blue', popular: false,
+    tagline: 'QR ordering, POS billing and live KDS for small restaurants',
+    features: ['Up to 10 Tables & QR Codes','Up to 150 Menu Items','Digital QR Menu & Direct Ordering','POS Billing with GST Calculation','Kitchen Display System (KDS)','Thermal & PDF Receipts','Basic Sales Reports'],
   },
   Professional: {
-    id: 'PLN-PROFESSIONAL',
-    name: 'Professional',
-    price: 2499,
-    formattedPrice: '₹2,499',
-    billingPeriod: '1 Month',
-    durationDays: 30,
-    monthlyEquivalent: '₹2,499/mo',
-    tableLimit: 30,
-    menuItemLimit: 500,
-    orderMonthlyLimit: 25000,
-    crmUnlocked: true,
-    advancedAnalytics: true,
-    customHardware: false,
-    color: 'indigo',
-    popular: true,
-    tagline: 'Full CRM, AI Analytics & Live KDS for growing restaurants',
-    features: [
-      'Up to 30 Dining Tables & QR Codes',
-      'Up to 500 Menu Items',
-      'Customer CRM & Loyalty Directory',
-      'Real-time AI Analytics & Forecasting',
-      'Staff Management & Live KDS',
-      'Priority Support (24/7)',
-    ],
+    id: 'PLN-PROFESSIONAL', name: 'Pro', price: 1499, formattedPrice: '₹1,499',
+    billingPeriod: '1 Month', durationDays: 30, monthlyEquivalent: '₹1,499/mo',
+    tableLimit: 30, menuItemLimit: 500, orderMonthlyLimit: 25000,
+    crmUnlocked: true, advancedAnalytics: true, customHardware: false,
+    color: 'indigo', popular: true,
+    tagline: 'More capacity, customer tools and deeper sales insights',
+    features: ['Up to 30 Tables & QR Codes','Up to 500 Menu Items','Everything in Basic','Customer Directory & CRM','Customer Loyalty Features','Advanced Sales & Menu Analytics','Split Payment Support','Bulk Menu Import / Export'],
   },
   Enterprise: {
-    id: 'PLN-ENTERPRISE',
-    name: 'Enterprise',
-    price: 4999,
-    formattedPrice: '₹4,999',
-    billingPeriod: '1 Month',
-    durationDays: 30,
-    monthlyEquivalent: '₹4,999/mo',
-    tableLimit: 9999,
-    menuItemLimit: 9999,
-    orderMonthlyLimit: 999999,
-    crmUnlocked: true,
-    advancedAnalytics: true,
-    customHardware: true,
-    color: 'purple',
-    popular: false,
-    tagline: 'Unlimited multi-outlet operating system with custom integrations',
-    features: [
-      'Unlimited Tables & Outlets',
-      'Unlimited Menu Items & Categories',
-      'Full CRM Suite & White-Label Branding',
-      'Custom API Integrations',
-      'Dedicated Account Manager',
-      'Enterprise ISO Security SLA',
-    ],
+    id: 'PLN-ENTERPRISE', name: 'Premium', price: 2999, formattedPrice: '₹2,999',
+    billingPeriod: '1 Month', durationDays: 30, monthlyEquivalent: '₹2,999/mo',
+    tableLimit: 9999, menuItemLimit: 9999, orderMonthlyLimit: 999999,
+    crmUnlocked: true, advancedAnalytics: true, customHardware: true,
+    color: 'purple', popular: false,
+    tagline: 'Full-capacity restaurant operations and reporting',
+    features: ['Unlimited Tables & QR Codes','Unlimited Menu Items','Everything in Pro','Table Sessions & Live Order Tracking','Complete Sales & Revenue Reports','Advanced Menu Management','58mm / 80mm & A4 / A5 Printing','PDF Invoice & Receipt Export'],
   },
   Unlimited: {
-    id: 'PLN-UNLIMITED',
-    name: 'All-in-One Unlimited',
-    price: 2100,
-    formattedPrice: '₹2,100',
-    billingPeriod: '3 Months',
-    durationDays: 90,
-    monthlyEquivalent: '₹700/mo',
-    tableLimit: 9999,
-    menuItemLimit: 9999,
-    orderMonthlyLimit: 999999,
-    crmUnlocked: true,
-    advancedAnalytics: true,
-    customHardware: true,
-    color: 'indigo',
-    popular: true,
-    tagline: 'Complete 3-Month Restaurant Operating System with Zero Limitations',
-    features: [
-      'Unlimited Dining Tables & QR Codes',
-      'Unlimited Menu Items & Categories',
-      '3 Months Access (Effective ₹700/month)',
-      '0% Commission Direct UPI Ordering',
-      'Sub-100ms Kitchen Display System (KDS)',
-      'Automated GST Invoicing & Thermal Printing',
-      'Multi-Payer Split Bills Engine',
-      'High-Resolution QR Standee Studio',
-      'Real-Time Sales & Revenue Analytics',
-      'Priority 24/7 Phone & WhatsApp Support',
-    ],
+    id: 'PLN-UNLIMITED', name: 'Legacy Welcome Plan', price: 2100, formattedPrice: '₹2,100',
+    billingPeriod: '3 Months', durationDays: 90, monthlyEquivalent: '₹700/mo',
+    tableLimit: 9999, menuItemLimit: 9999, orderMonthlyLimit: 999999,
+    crmUnlocked: true, advancedAnalytics: true, customHardware: true,
+    color: 'indigo', popular: false,
+    tagline: 'Legacy welcome offer retained for existing subscribers',
+    features: ['Legacy subscription access'],
   },
 }
 
 import { parsePlanCycle } from './planCycles'
 
-/**
- * Normalizes any plan name string to its entitlement tier,
- * optionally overridden by a live `subscription_plans` DB row from Admin Panel.
- */
 export function getPlanDetails(planName, dbPlanRow = null) {
   const normalized = String(planName || '').trim().toLowerCase()
   let base = PLAN_TIERS.Starter
-
-  if (normalized.includes('unlimited') || normalized.includes('all-in-one') || normalized.includes('welcome')) {
-    base = PLAN_TIERS.Unlimited
-  } else if (normalized.includes('enterprise')) {
-    base = PLAN_TIERS.Enterprise
-  } else if (normalized.includes('professional') || normalized.includes('pro')) {
-    base = PLAN_TIERS.Professional
-  } else if (normalized.includes('starter') || normalized.includes('basic') || normalized.includes('free')) {
-    base = PLAN_TIERS.Starter
-  }
+  if (normalized.includes('unlimited') || normalized.includes('all-in-one') || normalized.includes('welcome')) base = PLAN_TIERS.Unlimited
+  else if (normalized.includes('premium') || normalized.includes('enterprise')) base = PLAN_TIERS.Enterprise
+  else if (normalized.includes('professional') || normalized === 'pro' || normalized.startsWith('pro ') || normalized.includes(' pro')) base = PLAN_TIERS.Professional
+  else if (normalized.includes('starter') || normalized.includes('basic') || normalized.includes('free')) base = PLAN_TIERS.Starter
 
   if (!dbPlanRow) return base
-
   const parsed = parsePlanCycle(dbPlanRow)
   return {
     ...base,
@@ -148,17 +65,11 @@ export function getPlanDetails(planName, dbPlanRow = null) {
   }
 }
 
-/**
- * Checks if a specific feature count reaches or exceeds the plan limit.
- */
 export function isLimitReached(currentCount, limit) {
   if (!limit || limit >= 9999) return false
   return Number(currentCount || 0) >= Number(limit)
 }
 
-/**
- * Calculates usage percentage for UI meters.
- */
 export function getUsagePercentage(currentCount, limit) {
   if (!limit || limit >= 9999) return 0
   return Math.min(100, Math.round((Number(currentCount || 0) / Math.max(1, Number(limit))) * 100))
