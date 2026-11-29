@@ -6,176 +6,200 @@ import { parsePlanCycle } from '@/utils/planCycles'
 
 const FALLBACK_PLANS = [
   {
-    id: 'PLN-STARTER',
-    name: 'Starter',
-    desc: 'Perfect for boutique cafes and small eateries.',
-    price: 999,
-    cycleId: 'MONTHLY',
-    durationDays: 30,
-    tableLimit: 10,
-    popular: false,
-    features: [
-      'Up to 10 Tables',
-      'Digital QR Menu',
-      'Kitchen Display System (KDS)',
-      'Basic Analytics & GST Billing',
-      'Email Support',
-    ],
+    "id": "PLN-STARTER",
+    "name": "Basic",
+    "price": 699,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Essential QR ordering, POS billing and kitchen workflow for small restaurants.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
   },
   {
-    id: 'PLN-PROFESSIONAL',
-    name: 'Professional',
-    desc: 'Ideal for growing restaurants and bustling bars.',
-    price: 2499,
-    cycleId: 'MONTHLY',
-    durationDays: 30,
-    tableLimit: 30,
-    popular: true,
-    features: [
-      'Up to 30 Tables',
-      'Advanced Customer CRM & Loyalty',
-      'Real-time AI Analytics & Forecasting',
-      'Staff Management & Live KDS',
-      'Priority Support (24/7)',
-    ],
+    "id": "PLN-PROFESSIONAL",
+    "name": "Pro",
+    "price": 1499,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "More capacity plus customer tools and deeper sales insights for growing restaurants.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
   },
   {
-    id: 'PLN-ENTERPRISE',
-    name: 'Enterprise',
-    desc: 'Bespoke solutions for dining chains and hotels.',
-    price: 4999,
-    cycleId: 'MONTHLY',
-    durationDays: 30,
-    tableLimit: 9999,
-    popular: false,
-    features: [
-      'Unlimited Tables & Outlets',
-      'Full CRM Suite & White-Label Branding',
-      'Custom API Integrations',
-      'Dedicated Account Manager',
-      'Enterprise ISO Security SLA',
-    ],
+    "id": "PLN-ENTERPRISE",
+    "name": "Premium",
+    "price": 2999,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Full-capacity restaurant operations with expanded menu, table and reporting limits.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
   },
   {
-    id: 'PLN-UNLIMITED',
-    name: 'All-in-One Welcome',
-    desc: 'One-time 3-month welcome offer for new venues (₹700/mo effective).',
-    price: 2100,
-    cycleId: '3_MONTHS',
-    durationDays: 90,
-    tableLimit: 9999,
-    popular: true,
-    isWelcomePlan: true,
-    features: [
-      'One-Time Welcome Offer • 90 Days',
-      'Unlimited Tables & QR Standees',
-      'Unlimited Menu Items & Live KDS',
-      'Automated GST & 80mm Thermal Print',
-      '24/7 Priority WhatsApp Support',
-    ],
+    "id": "PLN-STARTER-3M",
+    "name": "Basic Quarterly",
+    "price": 2099,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Basic features for 90 days, billed quarterly.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
   },
   {
-    id: 'PLN-STARTER-3M',
-    name: 'Starter Quarterly',
-    desc: '3-month starter plan for boutique cafes (Effective ₹833/mo).',
-    price: 2499,
-    cycleId: '3_MONTHS',
-    durationDays: 90,
-    tableLimit: 10,
-    popular: false,
-    features: [
-      'Up to 10 Tables',
-      'Digital QR Menu',
-      'Kitchen Display System (KDS)',
-      'Basic GST Billing & Thermal Print',
-      'Email Support',
-    ],
+    "id": "PLN-PROFESSIONAL-3M",
+    "name": "Pro Quarterly",
+    "price": 3999,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "Pro features for 90 days, billed quarterly.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
   },
   {
-    id: 'PLN-PROFESSIONAL-3M',
-    name: 'Professional Quarterly',
-    desc: '3-month growth plan with full CRM & AI Analytics (₹2,000/mo).',
-    price: 5999,
-    cycleId: '3_MONTHS',
-    durationDays: 90,
-    tableLimit: 30,
-    popular: false,
-    features: [
-      'Up to 30 Tables',
-      'Customer CRM & Loyalty Directory',
-      'Real-time AI Analytics & Forecasting',
-      'Staff Management & Live KDS',
-      'Priority Support (24/7)',
-    ],
+    "id": "PLN-ENTERPRISE-3M",
+    "name": "Premium Quarterly",
+    "price": 7999,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Premium features for 90 days, billed quarterly.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
   },
   {
-    id: 'PLN-ENTERPRISE-3M',
-    name: 'Enterprise Quarterly',
-    desc: '3-month multi-outlet license with white-label branding & SLA.',
-    price: 11999,
-    cycleId: '3_MONTHS',
-    durationDays: 90,
-    tableLimit: 9999,
-    popular: false,
-    features: [
-      'Unlimited Tables & Outlets',
-      'Full CRM Suite & White-Label Branding',
-      'Custom API Integrations',
-      'Dedicated Account Manager',
-      'Enterprise ISO Security SLA',
-    ],
+    "id": "PLN-STARTER-1Y",
+    "name": "Basic Annual",
+    "price": 6999,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Basic features for 12 months, billed annually.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
   },
   {
-    id: 'PLN-STARTER-1Y',
-    name: 'Starter Annual',
-    desc: 'Annual starter plan (₹799/mo effective — Save 20%).',
-    price: 9588,
-    cycleId: 'ANNUALLY',
-    durationDays: 365,
-    tableLimit: 10,
-    popular: false,
-    features: [
-      'Up to 10 Tables',
-      'Digital QR Menu',
-      'Kitchen Display System (KDS)',
-      'Basic Analytics & GST Billing',
-      'Email Support',
-    ],
+    "id": "PLN-PROFESSIONAL-1Y",
+    "name": "Pro Annual",
+    "price": 14399,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "Pro features for 12 months, billed annually.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
   },
   {
-    id: 'PLN-PROFESSIONAL-1Y',
-    name: 'Professional Annual',
-    desc: 'Annual growth plan with CRM & AI Analytics (₹1,999/mo effective — Save 20%).',
-    price: 23988,
-    cycleId: 'ANNUALLY',
-    durationDays: 365,
-    tableLimit: 30,
-    popular: true,
-    features: [
-      'Up to 30 Tables',
-      'Advanced Customer CRM & Loyalty',
-      'Real-time AI Analytics & Forecasting',
-      'Staff Management & Live KDS',
-      'Priority Support (24/7)',
-    ],
-  },
-  {
-    id: 'PLN-ENTERPRISE-1Y',
-    name: 'Enterprise Annual',
-    desc: 'Annual multi-outlet license with white-label branding & SLA (₹3,999/mo effective).',
-    price: 47988,
-    cycleId: 'ANNUALLY',
-    durationDays: 365,
-    tableLimit: 9999,
-    popular: false,
-    features: [
-      'Unlimited Tables & Outlets',
-      'Full CRM Suite & White-Label Branding',
-      'Custom API Integrations',
-      'Dedicated Account Manager',
-      'Enterprise ISO Security SLA',
-    ],
-  },
+    "id": "PLN-ENTERPRISE-1Y",
+    "name": "Premium Annual",
+    "price": 28799,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Premium features for 12 months, billed annually.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  }
 ]
 
 const normalizePlan = (p) => {
@@ -281,7 +305,7 @@ export default function PricingSection() {
       ? annualPlansFromDb.length > 0
         ? annualPlansFromDb.map((p) => ({
             ...p,
-            displayPrice: p.price >= 5000 ? Math.round(p.price / 12) : p.price,
+            displayPrice: p.price,
             isDiscountedAnnual: true,
           }))
         : effectiveMonthly.map((p) => ({
@@ -385,8 +409,8 @@ export default function PricingSection() {
             >
               <span>Quarterly</span>
               <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-brand-100 text-brand-700 whitespace-nowrap">
-                <span className="sm:hidden">₹2,100</span>
-                <span className="hidden sm:inline">₹2,100 Welcome</span>
+                <span className="sm:hidden">₹2,099+</span>
+                <span className="hidden sm:inline">From ₹2,099 / quarter</span>
               </span>
             </button>
             <button
@@ -411,9 +435,9 @@ export default function PricingSection() {
         <div className="flex items-center justify-between mb-3 px-1">
           <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
             {billing === 'quarterly'
-              ? '3-Month Plans • Includes One-Time Welcome Offer'
+              ? 'Quarterly Plans • Basic, Pro & Premium'
               : billing === 'annual'
-              ? 'Annual Plans • 20% Off'
+              ? 'Annual Plans'
               : 'Monthly Plans • Cancel Anytime'}
           </p>
           <div className="flex items-center gap-2">
@@ -494,7 +518,7 @@ export default function PricingSection() {
                       ₹{shownPrice.toLocaleString('en-IN')}
                     </span>
                     <span className="text-sm text-slate-500">
-                      {isQuarterly ? '/ 3 months' : '/ month'}
+                      {isQuarterly ? '/ 3 months' : billing === 'annual' ? '/ year' : '/ month'}
                     </span>
                   </div>
 
@@ -508,7 +532,7 @@ export default function PricingSection() {
                       : isQuarterly
                       ? `Effective ₹${Math.round(shownPrice / 3).toLocaleString('en-IN')}/mo • 0% commission`
                       : billing === 'annual'
-                      ? 'Billed annually (Save 20%) • 0% order commission'
+                      ? `Billed annually • ₹${Math.round(shownPrice / 12).toLocaleString('en-IN')}/mo effective`
                       : isEnterprise
                       ? 'Billed monthly • Multi-outlet ready'
                       : 'Billed monthly • 0% order commission'}

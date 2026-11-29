@@ -14,26 +14,198 @@ import UPIPaymentModal from '@/components/dashboard/UPIPaymentModal'
 
 const defaultPlans = [
   {
-    id: 'PLN-UNLIMITED',
-    name: "All-in-One Unlimited",
-    price: 2100,
-    tableLimit: 9999,
-    color: "blue",
-    popular: true,
-    billingPeriod: "3 Months",
-    monthlyEquivalent: "₹700/mo effective",
-    desc: "Complete 3-month operating system with unlimited dining tables, unlimited menu items, and 0% commission direct ordering.",
-    features: [
-      "Unlimited Tables & High-Res QR Standees",
-      "Unlimited Menu Items & Categories",
-      "3 Full Months Access (Only ₹700/mo)",
-      "0% Commission Direct UPI Payments",
-      "Sub-100ms Kitchen Display System (KDS)",
-      "Automated GST Invoicing & 80mm/58mm Printing",
-      "Multi-Payer Split Bills Engine",
-      "Live Table Status & Waiter Call Telemetry",
-      "Full Sales, CRM & Margin Analytics",
-      "Priority 24/7 Phone & WhatsApp Support"
+    "id": "PLN-STARTER",
+    "name": "Basic",
+    "price": 699,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Essential QR ordering, POS billing and kitchen workflow for small restaurants.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
+  },
+  {
+    "id": "PLN-PROFESSIONAL",
+    "name": "Pro",
+    "price": 1499,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "More capacity plus customer tools and deeper sales insights for growing restaurants.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
+  },
+  {
+    "id": "PLN-ENTERPRISE",
+    "name": "Premium",
+    "price": 2999,
+    "durationDays": 30,
+    "cycleId": "MONTHLY",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Full-capacity restaurant operations with expanded menu, table and reporting limits.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  },
+  {
+    "id": "PLN-STARTER-3M",
+    "name": "Basic Quarterly",
+    "price": 2099,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Basic features for 90 days, billed quarterly.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
+  },
+  {
+    "id": "PLN-PROFESSIONAL-3M",
+    "name": "Pro Quarterly",
+    "price": 3999,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "Pro features for 90 days, billed quarterly.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
+  },
+  {
+    "id": "PLN-ENTERPRISE-3M",
+    "name": "Premium Quarterly",
+    "price": 7999,
+    "durationDays": 90,
+    "cycleId": "3_MONTHS",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Premium features for 90 days, billed quarterly.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
+    ]
+  },
+  {
+    "id": "PLN-STARTER-1Y",
+    "name": "Basic Annual",
+    "price": 6999,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 10,
+    "menuItemLimit": 150,
+    "color": "blue",
+    "popular": false,
+    "desc": "Basic features for 12 months, billed annually.",
+    "features": [
+      "Up to 10 Tables & QR Codes",
+      "Up to 150 Menu Items",
+      "Digital QR Menu & Direct Ordering",
+      "POS Billing with GST Calculation",
+      "Kitchen Display System (KDS)",
+      "Thermal & PDF Receipts",
+      "Basic Sales Reports"
+    ]
+  },
+  {
+    "id": "PLN-PROFESSIONAL-1Y",
+    "name": "Pro Annual",
+    "price": 14399,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 30,
+    "menuItemLimit": 500,
+    "color": "indigo",
+    "popular": true,
+    "desc": "Pro features for 12 months, billed annually.",
+    "features": [
+      "Up to 30 Tables & QR Codes",
+      "Up to 500 Menu Items",
+      "Everything in Basic",
+      "Customer Directory & CRM",
+      "Customer Loyalty Features",
+      "Advanced Sales & Menu Analytics",
+      "Split Payment Support",
+      "Bulk Menu Import / Export"
+    ]
+  },
+  {
+    "id": "PLN-ENTERPRISE-1Y",
+    "name": "Premium Annual",
+    "price": 28799,
+    "durationDays": 365,
+    "cycleId": "ANNUALLY",
+    "tableLimit": 9999,
+    "menuItemLimit": 9999,
+    "color": "purple",
+    "popular": false,
+    "desc": "Premium features for 12 months, billed annually.",
+    "features": [
+      "Unlimited Tables & QR Codes",
+      "Unlimited Menu Items",
+      "Everything in Pro",
+      "Table Sessions & Live Order Tracking",
+      "Complete Sales & Revenue Reports",
+      "Advanced Menu Management",
+      "58mm / 80mm & A4 / A5 Printing",
+      "PDF Invoice & Receipt Export"
     ]
   }
 ]
@@ -327,8 +499,8 @@ export default function PricingPage() {
                 "px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold whitespace-nowrap",
                 billing === 'quarterly' ? "bg-blue-600 text-white" : "bg-blue-100 text-blue-700"
               )}>
-                <span className="sm:hidden">₹2,100</span>
-                <span className="hidden sm:inline">₹2,100 Welcome</span>
+                <span className="sm:hidden">₹2,099+</span>
+                <span className="hidden sm:inline">From ₹2,099 / quarter</span>
               </span>
             </button>
             <button
@@ -451,7 +623,7 @@ export default function PricingPage() {
               {isSlider && (
                 <div className="hidden lg:flex items-center justify-between mb-3 px-1">
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                    3-Month Plans &bull; Includes One-Time Welcome Offer
+                    Quarterly Plans &bull; Basic, Pro & Premium
                   </p>
                   <div className="flex items-center gap-2">
                     <button
