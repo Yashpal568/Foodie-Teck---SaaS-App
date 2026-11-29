@@ -222,22 +222,22 @@ export default function UPIPaymentModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-[2.5rem] p-8 bg-white text-slate-950 border-slate-200/80 shadow-2xl overflow-hidden font-sans">
+      <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-[440px] max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-6 bg-white text-slate-950 border-slate-200/80 shadow-2xl font-sans z-[100]">
         
-        <DialogHeader className="space-y-2 text-left">
-           <div className="flex items-center justify-between">
-              <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-mono font-black uppercase tracking-widest px-3 py-1">
+        <DialogHeader className="space-y-1 text-left">
+           <div className="flex items-center justify-between gap-2">
+              <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5">
                  Servora Secure Payment
               </Badge>
-              <Badge variant="outline" className="text-slate-500 border-slate-200 font-mono text-[10px]">
-                 Plan: {planName} &bull; ₹{amount.toLocaleString('en-IN')}
+              <Badge variant="outline" className="text-slate-600 border-slate-200 font-mono text-[10px]">
+                 {planName} &bull; ₹{amount.toLocaleString('en-IN')}
               </Badge>
            </div>
-           <DialogTitle className="text-2xl font-black text-slate-950 tracking-tight leading-none">
-              UPI QR Code & Verification
+           <DialogTitle className="text-lg sm:text-xl font-black text-slate-950 tracking-tight leading-tight pt-1">
+              UPI QR Code &amp; Verification
            </DialogTitle>
-           <DialogDescription className="text-xs font-bold text-slate-500 uppercase tracking-widest leading-none mt-1">
-              Pay via any UPI App & Submit 12-Digit Reference Number
+           <DialogDescription className="text-[11px] font-semibold text-slate-500 leading-snug">
+              Pay via any UPI app &amp; submit your 12-digit reference number
            </DialogDescription>
         </DialogHeader>
 
@@ -264,25 +264,25 @@ export default function UPIPaymentModal({
               </Button>
            </motion.div>
         ) : (
-           <form onSubmit={handleSubmitPayment} className="space-y-6 pt-2">
+           <form onSubmit={handleSubmitPayment} className="space-y-3.5 pt-1">
               
               {/* QR Code & Payee Display Card */}
-              <div className="bg-slate-50 border-2 border-slate-200/80 rounded-3xl p-6 text-center space-y-4 shadow-sm relative overflow-hidden">
-                 <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 text-center space-y-2.5 shadow-2xs relative overflow-hidden">
+                 <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
                  
                  {/* Dynamic & Scannable UPI QR Image */}
-                 <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-md inline-block max-w-55 mx-auto relative group">
+                 <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm inline-block mx-auto relative group">
                     {generatedQR ? (
                        <img 
                          src={generatedQR} 
                          alt="Dynamic UPI Payment QR Code" 
-                         className="w-48 h-48 object-contain rounded-xl"
+                         className="w-36 h-36 sm:w-40 sm:h-40 object-contain rounded-xl"
                        />
                     ) : (
                        <img 
                          src="/upi_qr.png" 
                          alt="UPI Payment QR Code" 
-                         className="w-48 h-48 object-contain rounded-xl"
+                         className="w-36 h-36 sm:w-40 sm:h-40 object-contain rounded-xl"
                          onError={(e) => {
                             const target = e.currentTarget;
                             if (target && target.src.endsWith('.png')) {
@@ -296,22 +296,22 @@ export default function UPIPaymentModal({
                  </div>
 
                  {/* Payee Info & Copy UPI ID */}
-                 <div className="space-y-2">
-                    <p className="text-xs font-black uppercase tracking-widest text-slate-400">Payee: <span className="text-slate-950 font-black">Yash</span></p>
+                 <div className="space-y-1.5">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Payee: <span className="text-slate-950 font-black">Yash</span></p>
                     
                     <div 
                       onClick={copyUPI}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-2xl text-xs font-mono font-black text-indigo-700 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-all shadow-2xs group"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-mono font-black text-indigo-700 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-all shadow-2xs group"
                     >
                        <span>{upiId}</span>
-                       {copiedUpi ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-slate-400 group-hover:text-indigo-600" />}
+                       {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600" />}
                     </div>
                  </div>
               </div>
 
               {/* Transaction Number Input */}
-              <div className="space-y-2">
-                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 ml-1 flex items-center justify-between">
+              <div className="space-y-1.5">
+                 <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 ml-0.5 flex items-center justify-between">
                     <span>12-Digit UTR / Transaction Reference No.</span>
                     <span className="text-indigo-600 font-bold">Required</span>
                  </label>
@@ -321,18 +321,18 @@ export default function UPIPaymentModal({
                    value={utrNumber}
                    onChange={(e) => setUtrNumber(e.target.value.replace(/[^0-9a-zA-Z]/g, ''))}
                    placeholder="e.g. 202688991234 or UTR Ref No."
-                   className="w-full h-12 bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-2xl px-4 font-mono font-black text-sm text-slate-900 outline-none transition-all placeholder:font-sans placeholder:font-medium placeholder:text-slate-400"
+                   className="w-full h-10 bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 font-mono font-bold text-xs text-slate-900 outline-none transition-all placeholder:font-sans placeholder:font-medium placeholder:text-slate-400"
                  />
-                 <p className="text-[10px] font-bold text-slate-400 italic ml-1">
-                    Enter the 12-digit UTR/Reference number shown in your Google Pay, PhonePe, Paytm, or UPI app receipt.
+                 <p className="text-[10px] font-medium text-slate-400 leading-tight ml-0.5">
+                    Enter the 12-digit UTR/Reference number from your Google Pay, PhonePe, Paytm, or UPI receipt.
                  </p>
               </div>
 
               {/* Optional Payment Screenshot Upload */}
-              <div className="space-y-2">
-                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 ml-1 flex items-center justify-between">
+              <div className="space-y-1.5">
+                 <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 ml-0.5 flex items-center justify-between">
                     <span>Payment Screenshot</span>
-                    <span className="text-slate-400 font-bold normal-case tracking-normal">Optional &mdash; You can skip this</span>
+                    <span className="text-slate-400 font-semibold normal-case tracking-normal">Optional &mdash; You can skip this</span>
                  </label>
                  <input
                    ref={proofInputRef}
@@ -342,10 +342,10 @@ export default function UPIPaymentModal({
                    onChange={handleProofSelect}
                  />
                  {proofFile ? (
-                   <div className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-emerald-200 bg-emerald-50/60">
-                     <div className="flex items-center gap-3 min-w-0">
+                   <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60">
+                     <div className="flex items-center gap-2.5 min-w-0">
                        {proofPreview ? (
-                         <img src={proofPreview} alt="Payment proof preview" className="w-10 h-10 rounded-lg object-cover border border-emerald-200 shrink-0" />
+                         <img src={proofPreview} alt="Payment proof preview" className="w-9 h-9 rounded-lg object-cover border border-emerald-200 shrink-0" />
                        ) : (
                          <ImageIcon className="w-5 h-5 text-emerald-600 shrink-0" />
                        )}
@@ -369,27 +369,27 @@ export default function UPIPaymentModal({
                    <button
                      type="button"
                      onClick={() => proofInputRef.current?.click()}
-                     className="w-full h-11 rounded-2xl border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                     className="w-full h-10 rounded-xl border-2 border-dashed border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-xs font-bold text-slate-600 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                    >
-                     <Upload className="w-4 h-4 text-indigo-500" />
+                     <Upload className="w-3.5 h-3.5 text-indigo-500" />
                      <span>Attach UPI Payment Screenshot (Optional)</span>
                    </button>
                  )}
               </div>
 
-              <DialogFooter className="gap-3 sm:gap-0">
+              <DialogFooter className="gap-2 pt-1">
                  <Button 
                    type="button" 
                    variant="ghost" 
                    onClick={() => onOpenChange(false)}
-                   className="rounded-2xl h-12 text-xs font-black uppercase tracking-widest text-slate-500 hover:text-slate-950 hover:bg-slate-100"
+                   className="rounded-xl h-10 text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-950 hover:bg-slate-100 cursor-pointer"
                  >
                     Cancel
                  </Button>
                  <Button 
                    type="submit" 
                    disabled={isSubmitting || !utrNumber.trim()}
-                   className="rounded-2xl h-12 px-6 font-black text-xs uppercase tracking-widest bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer"
+                   className="rounded-xl h-10 px-5 font-bold text-xs uppercase tracking-wider bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 active:scale-95 transition-all cursor-pointer"
                  >
                     {isSubmitting ? 'Submitting...' : 'Submit Payment Request'}
                  </Button>
