@@ -384,7 +384,7 @@ export default function SubscriptionLockOverlay({
       </header>
 
       {/* ── Main Content Area ── */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col items-center justify-start lg:justify-center relative z-20">
+      <main className="flex-1 w-full max-w-3xl xl:max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col items-center justify-start md:justify-center relative z-20">
         
         <AnimatePresence mode="wait">
           {viewMode === 'WAITING_WINDOW' ? (
@@ -398,10 +398,10 @@ export default function SubscriptionLockOverlay({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.24, ease: 'easeOut' }}
-              className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start"
+              className="w-full grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start"
             >
               {/* LEFT COLUMN: Dark Hero Header + White Details Card */}
-              <div className="lg:col-span-6 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-900/5 overflow-hidden">
+              <div className="xl:col-span-6 bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-900/5 overflow-hidden">
                 {/* Dark Indigo/Midnight Header Band */}
                 <div className="bg-linear-to-br from-slate-950 via-indigo-950 to-slate-900 p-5 sm:p-7 text-white relative overflow-hidden">
                   <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
@@ -546,7 +546,7 @@ export default function SubscriptionLockOverlay({
               </div>
 
               {/* RIGHT COLUMN: Live Timeline Queue + Unlocking Modules */}
-              <div className="lg:col-span-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-5">
+              <div className="xl:col-span-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4 sm:gap-5">
                 {/* Card 1: Live Timeline Queue */}
                 <div className="bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl shadow-lg shadow-slate-900/5 p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
