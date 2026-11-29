@@ -646,20 +646,37 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
       </div>
 
       {/* 🎨 TWO-TIER EXECUTIVE SETTINGS HEADER 🎨 */}
+      <style>{`
+        @keyframes servora-btn-shimmer {
+          0% { transform: translateX(-120%) skewX(-18deg); }
+          100% { transform: translateX(220%) skewX(-18deg); }
+        }
+        .servora-btn-shimmer::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 45%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+          animation: servora-btn-shimmer 2.8s ease-in-out infinite;
+          pointer-events: none;
+        }
+      `}</style>
       <div className="sticky top-0 z-30 bg-[#F4F7FB]/95 backdrop-blur-xl border-b border-slate-200/90 px-4 sm:px-6 lg:px-10 py-3.5 sm:py-4">
-        <div className="max-w-6xl mx-auto space-y-3.5">
+        <div className="max-w-6xl mx-auto space-y-3">
           {/* Row 1: Title + Cloud Synced + Discard / Save Changes */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#3B4BFF] to-[#635BFF] text-white flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#3B4BFF] to-[#635BFF] text-white flex items-center justify-center shadow-lg shadow-[#3B4BFF]/25 shrink-0">
                 <SettingsIcon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-lg sm:text-2xl font-extrabold text-[#090D1F] tracking-tight leading-tight">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-[#090D1F] tracking-tight leading-tight">
                     Restaurant Settings
                   </h1>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     Cloud Synced
                   </span>
@@ -670,12 +687,12 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
               </div>
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+            <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleDiscard}
-                className="flex-1 sm:flex-none min-h-[40px] px-4 rounded-xl border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                className="flex-1 md:flex-none h-10 px-4 rounded-xl border-slate-200/90 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 transition-all cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Discard</span>
@@ -684,12 +701,12 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="flex-1 sm:flex-none min-h-[40px] px-5 rounded-xl bg-gradient-to-r from-[#3B4BFF] to-[#635BFF] hover:brightness-105 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-500/25 active:scale-95 transition-all cursor-pointer"
+                className="servora-btn-shimmer relative overflow-hidden flex-1 md:flex-none h-10 px-5 rounded-xl bg-gradient-to-r from-[#3B4BFF] via-[#4F5BFF] to-[#635BFF] hover:brightness-105 hover:-translate-y-0.5 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-[#3B4BFF]/25 active:scale-95 transition-all cursor-pointer border border-white/15"
               >
                 {isSaving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Save className="w-3.5 h-3.5 text-amber-300" />
+                  <Save className="w-3.5 h-3.5 text-[#F5C45E]" />
                 )}
                 <span>{isSaving ? 'Deploying...' : 'Save Changes'}</span>
               </Button>
@@ -697,7 +714,7 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
           </div>
 
           {/* Row 2: Horizontal Snap-Scrolling 5-Tab Pill Bar */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xs snap-x">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xs snap-x">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id
               return (
@@ -706,7 +723,7 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
                   type="button"
                   onClick={() => setActiveTabState(tab.id)}
                   className={cn(
-                    "snap-start min-h-[40px] px-4 rounded-xl text-xs flex items-center gap-2 whitespace-nowrap transition-all shrink-0 cursor-pointer",
+                    "snap-start min-h-[40px] px-3.5 lg:px-4 rounded-xl text-xs flex items-center gap-2 whitespace-nowrap transition-all shrink-0 cursor-pointer",
                     isActive
                       ? "bg-[#090D1F] text-white font-bold shadow-sm"
                       : "text-slate-600 font-semibold hover:bg-slate-50 hover:text-[#090D1F]"

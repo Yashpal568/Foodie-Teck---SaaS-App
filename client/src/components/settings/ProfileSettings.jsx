@@ -100,9 +100,9 @@ export default function ProfileSettings({
 
         {/* Brand Avatar & Core Overview Header */}
         <CardContent className="px-6 sm:px-8 pt-0 pb-8 relative z-10">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-5 -mt-16 sm:-mt-20 mb-8">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4 sm:gap-5 pt-4 sm:pt-5 mb-8">
             {/* Avatar with Camera Overlay */}
-            <div className="relative group rounded-3xl border-4 border-white bg-white shadow-2xl inline-block shrink-0">
+            <div className="relative group rounded-3xl border-4 border-white bg-white shadow-2xl inline-block shrink-0 -mt-16 sm:-mt-20 w-fit self-start">
               <Avatar className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden bg-slate-100">
                 <AvatarImage src={profileData.avatar} className="object-cover" />
                 <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-3xl font-black uppercase">
