@@ -199,7 +199,8 @@ const FALLBACK_PLANS = [
       "58mm / 80mm & A4 / A5 Printing",
       "PDF Invoice & Receipt Export"
     ]
-  }  {
+  },
+  {
     "id": "PLN-UNLIMITED",
     "name": "Welcome Offer",
     "price": 2100,
