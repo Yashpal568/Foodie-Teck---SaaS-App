@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { 
   Plus, Edit3, Trash2, Users, TrendingUp, Zap, Crown, 
   Rocket, Star, Shield, Check, ChevronRight, BarChart3,
@@ -241,7 +241,7 @@ export default function AdminPlansPage() {
   const [advancedAnalytics, setAdvancedAnalytics] = useState(true)
   const [isPopular, setIsPopular] = useState(false)
   
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [activeMerchantsCount, setActiveMerchantsCount] = useState(0)
   const [cycleFilter, setCycleFilter] = useState('ALL')
@@ -259,10 +259,6 @@ export default function AdminPlansPage() {
         if (dbPlans && dbPlans.length > 0) {
           const normalizedDb = dbPlans.map((p) => {
             const parsed = parsePlanCycle(p)
-            const isWelcome =
-              p.id === 'PLN-UNLIMITED' ||
-              String(p.name || '').toLowerCase().includes('unlimited') ||
-              String(p.name || '').toLowerCase().includes('welcome')
             return {
               id: p.id || `PLN-${p.name}`,
               name: p.name,

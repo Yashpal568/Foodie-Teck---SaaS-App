@@ -1,21 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import OverviewCards from "../components/dashboard/OverviewCards";
 import RecentOrders from "../components/dashboard/RecentOrders";
 import TableStatus from "../components/dashboard/TableStatus";
-import TableSessions from "../components/dashboard/TableSessions";
-import MenuManagement from "../components/menu/MenuManagement";
-import QRCodeManagement from "../components/dashboard/QRCodeManagement";
-import OrderManagement from "../components/dashboard/OrderManagement";
-import AnalyticsDashboard from "../components/dashboard/AnalyticsDashboard";
 import DashboardRealtimeAnalytics from "../components/dashboard/DashboardRealtimeAnalytics";
-import CustomerManagement from "../components/dashboard/CustomerManagement";
-import HelpSupport from "../components/dashboard/HelpSupport";
-import Documentation from "../components/dashboard/Documentation";
-import ReleaseNotes from "../components/dashboard/ReleaseNotes";
-import VideoTutorials from "../components/dashboard/VideoTutorials";
-import SettingsPage from "../components/dashboard/Settings";
 import OnboardingChecklist from "../components/dashboard/OnboardingChecklist";
 import { useRestaurantProfile } from "../hooks/useRestaurantProfile";
 
@@ -23,7 +12,25 @@ import ModuleLockOverlay from "../components/dashboard/ModuleLockOverlay";
 import SubscriptionLockOverlay from "../components/dashboard/SubscriptionLockOverlay";
 import SuspensionOverlay from "../components/dashboard/SuspensionOverlay";
 import UpgradePlanModal from "../components/dashboard/UpgradePlanModal";
-import POSTerminal from "../components/pos/POSTerminal";
+
+const TableSessions = lazy(() => import("../components/dashboard/TableSessions"));
+const MenuManagement = lazy(() => import("../components/menu/MenuManagement"));
+const QRCodeManagement = lazy(() => import("../components/dashboard/QRCodeManagement"));
+const OrderManagement = lazy(() => import("../components/dashboard/OrderManagement"));
+const AnalyticsDashboard = lazy(() => import("../components/dashboard/AnalyticsDashboard"));
+const CustomerManagement = lazy(() => import("../components/dashboard/CustomerManagement"));
+const HelpSupport = lazy(() => import("../components/dashboard/HelpSupport"));
+const Documentation = lazy(() => import("../components/dashboard/Documentation"));
+const ReleaseNotes = lazy(() => import("../components/dashboard/ReleaseNotes"));
+const VideoTutorials = lazy(() => import("../components/dashboard/VideoTutorials"));
+const SettingsPage = lazy(() => import("../components/dashboard/Settings"));
+const POSTerminal = lazy(() => import("../components/pos/POSTerminal"));
+
+const DashboardTabFallback = () => (
+  <div className="flex items-center justify-center py-24">
+    <div className="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+  </div>
+);
 import { getPlanDetails } from "@/utils/planLimits";
 import { generateRestaurantSignature } from "@/utils/tableSecurity";
 import {
@@ -957,12 +964,14 @@ function Dashboard() {
           : VideoTutorials;
 
     return (
-      <Component
-        activeItem={activeItem}
-        setActiveItem={setActiveItem}
-        navigate={navigate}
-        restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || urlId)}
-      />
+      <Suspense fallback={<DashboardTabFallback />}>
+        <Component
+          activeItem={activeItem}
+          setActiveItem={setActiveItem}
+          navigate={navigate}
+          restaurantId={isDemoMode ? "demo-merchant" : (resolvedId || urlId)}
+        />
+      </Suspense>
     );
   }
 
@@ -1003,7 +1012,9 @@ function Dashboard() {
           setShowUpgradeModal(true);
         }}
       >
-        {renderContent()}
+        <Suspense fallback={<DashboardTabFallback />}>
+          {renderContent()}
+        </Suspense>
       </Layout>
 
       {/* Global Upgrade Plan Modal */}

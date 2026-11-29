@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 // Force HMR update to clear Vite 500 error
 import { useNavigate } from 'react-router-dom'
 import { 
@@ -35,7 +35,7 @@ export const supportItems = [
   { icon: Settings, label: 'Settings', id: 'settings', route: '/dashboard' },
 ]
 
-export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsCollapsed, isMobile = false, onClose = () => {}, restaurantId }) {
+export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsCollapsed: _setIsCollapsed, isMobile = false, onClose: _onClose = () => {}, restaurantId }) {
   const navigate = useNavigate()
   const [counts, setCounts] = useState({ orders: 0, tables: 0 })
   const [resolvedId, setResolvedId] = useState(restaurantId || null)
@@ -43,9 +43,11 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
   // Resolve Identity (Email to UUID), strictly resetting on tenant changes
   useEffect(() => {
     let mounted = true
-    setResolvedId(null)
     async function resolve() {
-      if (!restaurantId) return
+      if (!restaurantId) {
+        if (mounted) setResolvedId(null)
+        return
+      }
       if (restaurantId === 'demo-merchant' || restaurantId === 'demo' || restaurantId === 'guest') {
         if (mounted) setResolvedId('demo-merchant')
         return
@@ -55,7 +57,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
         if (mounted) {
           setResolvedId(uuid || restaurantId)
         }
-      } catch (err) {
+      } catch {
         if (mounted) setResolvedId(restaurantId)
       }
     }
@@ -190,7 +192,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
     sessionStorage.clear()
     localStorage.removeItem('servora_restaurant_id')
     localStorage.removeItem('servora_user_email')
-    try { await supabase.auth.signOut() } catch (e) {}
+    try { await supabase.auth.signOut() } catch { /* ignore signOut error */ }
     navigate('/login', { replace: true })
   }
   const [subData, setSubData] = useState({ daysLeft: 30, planName: 'Professional' })
@@ -261,7 +263,7 @@ export default function Sidebar({ activeItem, setActiveItem, isCollapsed, setIsC
             }
           }
         }
-      } catch (err) {
+      } catch {
         // Silent default fallback
       }
     }

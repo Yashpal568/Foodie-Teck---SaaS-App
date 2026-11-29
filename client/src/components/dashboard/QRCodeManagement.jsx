@@ -36,7 +36,7 @@ import Logo from '@/components/ui/Logo'
 import NotificationDropdown from '@/components/ui/NotificationDropdown'
 import QRCode from 'qrcode'
 import { toast } from 'sonner'
-import { getCachedRestaurantId, getMyRestaurant, configureRestaurantTables, getTableSessions, supabase, ensureValidRestaurantUUID } from '@/lib/api'
+import { configureRestaurantTables, getTableSessions, supabase, ensureValidRestaurantUUID } from '@/lib/api'
 import { generateRestaurantSignature, generateTableSignature, getPublicMenuOrigin } from '@/utils/tableSecurity'
 import UpgradePlanModal from './UpgradePlanModal'
 import QRTemplateStudioModal from './QRTemplateStudioModal'
@@ -56,7 +56,7 @@ const generateMasterQRCode = async (restaurantId) => {
       color: { dark: '#000000', light: '#FFFFFF' },
       errorCorrectionLevel: 'H'
     })
-  } catch (err) {
+  } catch (_err) {
     qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(url)}&format=png&margin=1`
   }
 
@@ -89,7 +89,7 @@ const generateQRCode = async (restaurantId, tableNumber) => {
       },
       errorCorrectionLevel: 'M'
     })
-  } catch (err) {
+  } catch (_err) {
     qrDataUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}&format=png&margin=1`
   }
 
@@ -146,7 +146,7 @@ const loadQRCodesFromStorage = async (restaurantId, limit = 10) => {
   return []
 }
 
-export default function QRCodeManagement({ activeItem, setActiveItem, navigate, plan, liveDbPlan = null, restaurantId: propRestaurantId }) {
+export default function QRCodeManagement({ activeItem: _activeItem, setActiveItem, navigate: _navigate, plan, liveDbPlan = null, restaurantId: propRestaurantId }) {
   const planDetails = getPlanDetails(plan?.name, liveDbPlan)
   const tableLimit = planDetails.tableLimit
   const initialRid = propRestaurantId || (typeof window !== 'undefined' && window.location.pathname.includes('/console/') ? decodeURIComponent(window.location.pathname.split('/console/')[1] || '').split('/')[0] : null) || 'demo-merchant'
@@ -161,7 +161,6 @@ export default function QRCodeManagement({ activeItem, setActiveItem, navigate, 
   const [masterQR, setMasterQR] = useState(null)
   const [qrCodes, setQrCodes] = useState([])
   const [isGenerating, setIsGenerating] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchFilter, setSearchFilter] = useState('')
   const [copiedTableId, setCopiedTableId] = useState(null)
   const [copiedMaster, setCopiedMaster] = useState(false)
@@ -351,8 +350,6 @@ export default function QRCodeManagement({ activeItem, setActiveItem, navigate, 
   const filteredQRs = qrCodes.filter(qr => 
     !searchFilter || qr.tableNumber.toString().includes(searchFilter)
   )
-
-  const isAtLimit = qrCodes.length >= effectiveLimit
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-28">

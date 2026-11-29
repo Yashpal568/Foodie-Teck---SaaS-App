@@ -500,7 +500,7 @@ export default function Navbar({
                       setAcceptingQrOrders(checked)
                       try {
                         localStorage.setItem(`servora_accepting_qr_${restaurantId || 'default'}`, String(checked))
-                      } catch {}
+                      } catch { /* ignore storage error */ }
                       toast.success(checked ? 'Accepting QR Orders Enabled' : 'QR Ordering Paused')
                     }}
                     className="data-[state=checked]:bg-emerald-500 cursor-pointer"
@@ -518,7 +518,7 @@ export default function Navbar({
                       setKdsChimesEnabled(checked)
                       try {
                         localStorage.setItem(`servora_kds_chimes_${restaurantId || 'default'}`, String(checked))
-                      } catch {}
+                      } catch { /* ignore storage error */ }
                       toast.info(checked ? 'Kitchen KDS Chimes Unmuted' : 'Kitchen KDS Chimes Muted')
                     }}
                     className="data-[state=checked]:bg-indigo-600 cursor-pointer"
