@@ -57,9 +57,9 @@ export default function ProfileSettings({
       />
 
       {/* 🌟 1. RESTAURANT BRAND & COVER SHOWCASE CARD 🌟 */}
-      <Card className="border border-slate-200/80 shadow-sm hover:shadow-lg transition-all duration-300 rounded-3xl bg-white overflow-hidden">
+      <Card className="border border-slate-200/80 shadow-sm hover:shadow-md transition-all duration-300 rounded-3xl bg-white overflow-hidden">
         {/* Panoramic Cover Banner with Ambient Dark Overlay */}
-        <div className="relative h-52 sm:h-64 md:h-72 w-full bg-[#090D1F] overflow-hidden group">
+        <div className="relative h-40 sm:h-44 md:h-48 w-full bg-[#090D1F] overflow-hidden group">
           {profileData.cover ? (
             <img 
               src={profileData.cover} 
@@ -68,30 +68,30 @@ export default function ProfileSettings({
             />
           ) : (
             <div className="w-full h-full bg-[radial-gradient(ellipse_at_top_right,rgba(99,91,255,0.28),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(245,196,94,0.16),transparent_50%)] bg-[#090D1F] flex items-center justify-center">
-              <div className="text-center text-slate-400 space-y-2">
-                <ImageIcon className="w-11 h-11 mx-auto opacity-45 text-[#F5C45E]" />
-                <p className="text-xs font-bold uppercase tracking-widest text-slate-300">No Cover Banner Uploaded</p>
+              <div className="text-center text-slate-400 space-y-1.5">
+                <ImageIcon className="w-9 h-9 mx-auto opacity-45 text-[#F5C45E]" />
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-300">No Cover Banner Uploaded</p>
               </div>
             </div>
           )}
 
           {/* Gradient Lighting Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-black/30 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-black/25 pointer-events-none" />
 
           {/* Floating Change Cover Action */}
-          <div className="absolute top-4 right-4 z-20">
+          <div className="absolute top-3.5 right-3.5 z-20">
             <Button 
               onClick={() => coverRef.current?.click()}
-              className="h-10 px-4 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 text-xs font-bold shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+              className="h-9 px-3.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white backdrop-blur-md border border-white/20 text-xs font-bold shadow-lg hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-amber-400" /> 
+              <Camera className="w-3.5 h-3.5 text-amber-400" /> 
               <span>Change Cover</span>
             </Button>
           </div>
 
           {/* Cover Quality Badge */}
-          <div className="absolute top-4 left-4 z-20">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-black uppercase tracking-widest text-emerald-400 shadow-sm">
+          <div className="absolute top-3.5 left-3.5 z-20">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10px] font-black uppercase tracking-widest text-emerald-400 shadow-sm">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>Cover Live on Menu</span>
             </div>
@@ -99,13 +99,13 @@ export default function ProfileSettings({
         </div>
 
         {/* Brand Avatar & Core Overview Header */}
-        <CardContent className="px-6 sm:px-8 pt-0 pb-8 relative z-10">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-4 sm:gap-5 pt-4 sm:pt-5 mb-8">
+        <CardContent className="px-5 sm:px-7 pt-0 pb-6 relative z-10">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3.5 sm:gap-4 pt-3.5 sm:pt-4 mb-6">
             {/* Avatar with Camera Overlay */}
-            <div className="relative group rounded-3xl border-4 border-white bg-white shadow-2xl inline-block shrink-0 -mt-16 sm:-mt-20 w-fit self-start">
-              <Avatar className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden bg-slate-100">
+            <div className="relative group rounded-2xl border-4 border-white bg-white shadow-xl inline-block shrink-0 -mt-12 sm:-mt-14 w-fit self-start">
+              <Avatar className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-slate-100">
                 <AvatarImage src={profileData.avatar} className="object-cover" />
-                <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-3xl font-black uppercase">
+                <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-2xl font-black uppercase">
                   {profileData.name?.charAt(0) || 'S'}
                 </AvatarFallback>
               </Avatar>
@@ -113,26 +113,26 @@ export default function ProfileSettings({
               {/* Upload Logo Camera Button */}
               <button 
                 onClick={() => profileRef.current?.click()}
-                className="absolute -bottom-2 -right-2 w-10 h-10 bg-slate-900 hover:bg-black text-amber-400 rounded-2xl shadow-xl border-2 border-white flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                className="absolute -bottom-1.5 -right-1.5 w-8 h-8 bg-slate-900 hover:bg-black text-amber-400 rounded-xl shadow-lg border-2 border-white flex items-center justify-center hover:scale-110 active:scale-95 transition-all cursor-pointer"
                 title="Change Brand Logo"
               >
-                <Camera className="w-4 h-4" />
+                <Camera className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Restaurant Title & Meta Tags */}
-            <div className="flex-1 pb-1 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3">
+            <div className="flex-1 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#090D1F] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#090D1F] tracking-tight">
                     {profileData.name || 'Servora Restaurant'}
                   </h2>
-                  <Badge className="bg-[#F5C45E]/15 text-[#9A6E0A] border border-[#F5C45E]/50 font-black text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-lg flex items-center gap-1 shadow-xs">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#D49A1A]" /> Verified Merchant
+                  <Badge className="bg-[#F5C45E]/15 text-[#9A6E0A] border border-[#F5C45E]/50 font-black text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-xs">
+                    <ShieldCheck className="w-3 h-3 text-[#D49A1A]" /> Verified Merchant
                   </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 mt-2 font-semibold">
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1 font-medium">
                   <span className="flex items-center gap-1.5 text-slate-600">
                     <Mail className="w-3.5 h-3.5 text-indigo-500" /> 
                     {profileData.email || 'No email configured'}
@@ -145,14 +145,14 @@ export default function ProfileSettings({
               </div>
 
               {/* Status Badge */}
-              <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-1.5 rounded-xl text-xs font-black shrink-0 shadow-xs">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>POS & Digital Menu Active</span>
+              <div className="flex items-center gap-2 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-xl text-[11px] font-bold shrink-0 shadow-2xs">
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>POS &amp; Digital Menu Active</span>
               </div>
             </div>
           </div>
 
-          <div className="h-px bg-slate-100 my-6" />
+          <div className="h-px bg-slate-100 my-5" />
 
           {/* 📝 PROFILE INFORMATION FORM FIELDS 📝 */}
           <div className="space-y-6">

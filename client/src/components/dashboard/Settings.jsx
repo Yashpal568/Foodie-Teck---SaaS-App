@@ -664,8 +664,8 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
           pointer-events: none;
         }
       `}</style>
-      <div className="sticky top-0 z-30 bg-[#F4F7FB]/95 backdrop-blur-xl border-b border-slate-200/90 px-4 sm:px-6 lg:px-10 py-3.5 sm:py-4">
-        <div className="max-w-6xl mx-auto space-y-3">
+      <div className="sticky top-0 z-30 bg-[#F4F7FB]/95 backdrop-blur-xl border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+        <div className="max-w-6xl mx-auto w-full space-y-3">
           {/* Row 1: Title + Cloud Synced + Discard / Save Changes */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -740,8 +740,9 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
       </div>
 
       {/* 📂 MAIN SETTINGS CONTENT AREA 📂 */}
-      <div className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-12 max-w-6xl mx-auto w-full space-y-6 relative z-10">
-        <Tabs value={activeTab} onValueChange={setActiveTabState} className="w-full">
+      <div className="flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 pb-24 lg:pb-12 relative z-10">
+        <div className="max-w-6xl mx-auto w-full space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTabState} className="w-full">
           <TabsList className="hidden"><></></TabsList>
 
           <TabsContent value="profile" className="mt-0 outline-none">
@@ -800,6 +801,7 @@ export default function Settings({ activeItem, setActiveItem, navigate, restaura
             />
           </TabsContent>
         </Tabs>
+        </div>
       </div>
 
       {/* 🚀 UPGRADE SUBSCRIPTION MODAL 🚀 */}
